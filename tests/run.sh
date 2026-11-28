@@ -7,6 +7,8 @@
 # target — the graph-relative paths the case may write, one per line (none: it may write nothing);
 # expected.file | expected.file.sh — compared with the FIRST target;
 # expected.files/<path> — each compared with $G/<path>; every such path must be listed in target;
+# skip.sh — optional; sourced in a subshell after setup.sh (CASE, G, BRAIN_AWK set); exit 0 = skip the case;
+# expected.exit may be `any` (no exit-code check; post.sh asserts it via $RUN/exit);
 # post.sh — sourced after the run (CASE, G, RUN set); a nonzero exit fails the case.
 set -u
 LC_ALL=C; export LC_ALL
@@ -16,7 +18,7 @@ BRAIN="$ROOT/plugin/skills/_shared/bin/brain"
 WORK="${TMPDIR:-/tmp}/brain-tests.$$"
 rm -rf "$WORK"; mkdir -p "$WORK" || exit 2
 trap 'rm -rf "$WORK"' EXIT
-pass=0; fail=0
+pass=0; fail=0; skipped=0
 # Write safety, asserted for every case: only the file named in the case's `target` may change —
 # nothing at all when a case declares none. This is what pins a refusal case against a partial
 # write (exit code and stderr alone would not) and catches a stray write anywhere in the graph.
@@ -38,6 +40,9 @@ for case_dir in "$ROOT"/tests/cases/${1:-*}/; do
     if ! (cd "$G" && . "$case_dir/setup.sh"); then
       echo "FAIL $name (setup.sh)"; fail=$((fail + 1)); continue
     fi
+  fi
+  if [ -f "$case_dir/skip.sh" ] && (cd "$G" && . "$case_dir/skip.sh") > /dev/null 2>&1; then
+    echo "skip $name"; skipped=$((skipped + 1)); continue
   fi
   snap > "$run/snap.pre"
   (
@@ -63,7 +68,7 @@ for case_dir in "$ROOT"/tests/cases/${1:-*}/; do
   done < "$run/changed"
   want_exit=0; [ -f "$case_dir/expected.exit" ] && want_exit=$(tr -d ' \r\n' < "$case_dir/expected.exit")
   got_exit=$(cat "$run/exit")
-  [ "$got_exit" = "$want_exit" ] || { ok=0; echo "  exit: want $want_exit, got $got_exit"; }
+  [ "$want_exit" = any ] || [ "$got_exit" = "$want_exit" ] || { ok=0; echo "  exit: want $want_exit, got $got_exit"; }
   exp=
   [ -f "$case_dir/expected.out" ] && exp="$case_dir/expected.out"
   if [ -f "$case_dir/expected.sh" ]; then
@@ -109,5 +114,5 @@ for case_dir in "$ROOT"/tests/cases/${1:-*}/; do
   if [ "$ok" = 1 ]; then pass=$((pass + 1)); echo "ok   $name"
   else fail=$((fail + 1)); echo "FAIL $name"; sed 's/^/  stderr: /' "$run/err"; fi
 done
-echo "$pass passed, $fail failed"
+echo "$pass passed, $fail failed, $skipped skipped"
 [ "$fail" = 0 ]

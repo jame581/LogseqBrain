@@ -70,3 +70,18 @@ sf_only_map() {
   grep -v '^  - Map: ' "$1" > "$RUN/only.a"; grep -v '^  - Map: ' "$2" > "$RUN/only.b"
   cmp -s "$RUN/only.a" "$RUN/only.b" || { echo "$2 changed outside its Map line"; diff "$RUN/only.a" "$RUN/only.b"; return 1; }
 }
+
+# awk_is_bwk — 0 when ${BRAIN_AWK:-awk} is neither GNU Awk nor mawk (i.e. BWK/onetrue-awk). Detects by
+# version text, never by binary name (macOS's `awk` is BWK).
+awk_is_bwk() {
+  _v=$(${BRAIN_AWK:-awk} --version 2>&1 || ${BRAIN_AWK:-awk} -W version 2>&1)
+  case $_v in *"GNU Awk"*|*[Mm]awk*) return 1 ;; esac
+  return 0
+}
+# fs_case_insensitive — 0 when $G sits on a case-insensitive filesystem (probes $G/.ci-probe-a).
+fs_case_insensitive() {
+  : > "$G/.ci-probe-a" || return 1
+  _r=1; [ -f "$G/.CI-PROBE-A" ] && _r=0
+  rm -f "$G/.ci-probe-a"
+  return $_r
+}
