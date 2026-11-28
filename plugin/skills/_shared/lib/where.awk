@@ -11,7 +11,7 @@ BEGIN {
   if (p > 0) { key = substr(q, 1, p - 1); want = tolower(substr(q, p + 2)); sub(/^[ \t]+/, "", want); sub(/[ \t]+$/, "", want) }
   else { key = q; want = "" }
   lkey = tolower(key); kl = length(lkey) + 2
-  N = 0; NF = 0; HN = 0; HB = 0
+  N = 0; NFILES = 0; HN = 0; HB = 0
   while ((getline f < listfile) > 0) {
     nh = 0; inf = 0
     while ((getline ln < f) > 0) {
@@ -34,19 +34,19 @@ BEGIN {
       HB += length(HL[HN]) + 1
     }
     close(f); N = 0
-    if (nh) { NF++; FN[NF] = f; FC[NF] = nh; NH += nh }
+    if (nh) { NFILES++; FN[NFILES] = f; FC[NFILES] = nh; NH += nh }
   }
   NO = 0
-  for (i = NF; i >= 1; i--) if (FN[i] ~ /^journals\//) ORD[++NO] = i
-  for (i = 1; i <= NF; i++) if (FN[i] !~ /^journals\//) ORD[++NO] = i
-  printf "where: %d in %s\n", NH, pl(NF, "file")
+  for (i = NFILES; i >= 1; i--) if (FN[i] ~ /^journals\//) ORD[++NO] = i
+  for (i = 1; i <= NFILES; i++) if (FN[i] !~ /^journals\//) ORD[++NO] = i
+  printf "where: %d in %s\n", NH, pl(NFILES, "file")
   if (NH <= MAXHITS && HB <= MAXBYTES) {
     for (k = 1; k <= NO; k++) for (i = 1; i <= HN; i++) if (HF[i] == FN[ORD[k]]) print HL[i]
-    printf "coverage: showed %d of %s in %s (scope: %s)\n", NH, pl(NH, "line"), pl(NF, "file"), scope
+    printf "coverage: showed %d of %s in %s (scope: %s)\n", NH, pl(NH, "line"), pl(NFILES, "file"), scope
     exit 0
   }
   for (i = 1; i <= NO && i <= MAXFILES; i++) printf "%d\t%s\n", FC[ORD[i]], FN[ORD[i]]
   if (NO > MAXFILES) printf "+%d more files\n", NO - MAXFILES
-  printf "coverage: showed 0 of %s in %s (scope: %s) — name a narrower key::value or --page for the lines\n", pl(NH, "line"), pl(NF, "file"), scope
+  printf "coverage: showed 0 of %s in %s (scope: %s) — name a narrower key::value or --page for the lines\n", pl(NH, "line"), pl(NFILES, "file"), scope
   exit 0
 }

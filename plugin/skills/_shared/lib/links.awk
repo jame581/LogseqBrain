@@ -32,7 +32,7 @@ BEGIN {
   tok = lname; sub(/.*\//, "", tok)
   self = name; gsub(/\//, "___", self); self = tolower("pages/" self ".md")
   needle = "[[" lname "]]"
-  NL = 0; NM = 0; MF = 0; NF = 0; HB = 0; CTXB = 0; NWIN = 0; OVER = 0
+  NL = 0; NM = 0; MF = 0; NFILES = 0; HB = 0; CTXB = 0; NWIN = 0; OVER = 0
   while ((getline f < listfile) > 0) {
     if (tolower(f) == self) continue
     N = 0; inf = 0; nl = 0; nm = 0; wa = 0
@@ -60,26 +60,26 @@ BEGIN {
     }
     if (wa) flush(f, wa, wb)
     for (i = 1; i <= N; i++) delete L[i]
-    if (nl) { NF++; FN[NF] = f; FC[NF] = nl; NL += nl }
+    if (nl) { NFILES++; FN[NFILES] = f; FC[NFILES] = nl; NL += nl }
     if (nm) { NM += nm; MF++ }
   }
   # Order: journals newest first (the list is ascending), then pages A-Z.
   NO = 0
-  for (i = NF; i >= 1; i--) if (FN[i] ~ /^journals\//) ORD[++NO] = i
-  for (i = 1; i <= NF; i++) if (FN[i] !~ /^journals\//) ORD[++NO] = i
+  for (i = NFILES; i >= 1; i--) if (FN[i] ~ /^journals\//) ORD[++NO] = i
+  for (i = 1; i <= NFILES; i++) if (FN[i] !~ /^journals\//) ORD[++NO] = i
   if (summary) {
     if (NL == 0) print "links: 0 in 0 files"
-    else if (FN[ORD[1]] ~ /^journals\//) printf "links: %d in %s (newest %s)\n", NL, pl(NF, "file"), FN[ORD[1]]
-    else printf "links: %d in %s\n", NL, pl(NF, "file")
+    else if (FN[ORD[1]] ~ /^journals\//) printf "links: %d in %s (newest %s)\n", NL, pl(NFILES, "file"), FN[ORD[1]]
+    else printf "links: %d in %s\n", NL, pl(NFILES, "file")
     exit 0
   }
-  printf "links: %d in %s\n", NL, pl(NF, "file")
+  printf "links: %d in %s\n", NL, pl(NFILES, "file")
   printf "mentions: %d in %s\n", NM, pl(MF, "file")
   for (i = 1; i <= NO && i <= MAXFILES; i++) printf "%d\t%s\n", FC[ORD[i]], FN[ORD[i]]
   if (NO > MAXFILES) printf "+%d more files\n", NO - MAXFILES
   if (ctx == "" && NL <= MAXHITS && HB <= MAXBYTES) {
     for (k = 1; k <= NO; k++) for (i = 1; i <= HN; i++) if (HF[i] == FN[ORD[k]]) print HL[i]
-    printf "coverage: showed %d of %s in %s (scope: %s)\n", NL, pl(NL, "link"), pl(NF, "file"), scope
+    printf "coverage: showed %d of %s in %s (scope: %s)\n", NL, pl(NL, "link"), pl(NFILES, "file"), scope
     exit 0
   }
   if (ctx != "" && !OVER) {
@@ -88,8 +88,8 @@ BEGIN {
     exit 0
   }
   if (ctx != "")
-    printf "coverage: showed 0 of %s in %s — context windows would be %s (cap %s) (scope: %s)\n", pl(NL, "link"), pl(NF, "file"), hb(CTXB), hb(max), scope
+    printf "coverage: showed 0 of %s in %s — context windows would be %s (cap %s) (scope: %s)\n", pl(NL, "link"), pl(NFILES, "file"), hb(CTXB), hb(max), scope
   else
-    printf "coverage: showed 0 of %s in %s (scope: %s) — pass --context N for windows or name a narrower page\n", pl(NL, "link"), pl(NF, "file"), scope
+    printf "coverage: showed 0 of %s in %s (scope: %s) — pass --context N for windows or name a narrower page\n", pl(NL, "link"), pl(NFILES, "file"), scope
   exit 0
 }
