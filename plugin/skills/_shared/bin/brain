@@ -125,7 +125,8 @@ STATE_DIR=; RUN_DIR=; TODAY=; INFLIGHT=; ROLLBACK=; LOCKED=; PAIR=; PAIR_RB1=; P
 
 # pair_restore WHY — put back every file of a two-file write in flight (commit_pair): PAIR holds one
 # "REL<TAB>ROLLBACK" line per file, ROLLBACK `absent` for a file that did not exist before, which is
-# restored by deleting it. Returns 1 when a file could not be restored.
+# restored by deleting it; a file still equal to its copy was never touched and is not reported.
+# Returns 1 when a file could not be restored.
 pair_restore() {
   _pl=$PAIR; PAIR=; _prc=0
   while IFS="$TAB" read -r _pr _pb; do
@@ -134,6 +135,8 @@ pair_restore() {
       if rm -f "$GRAPH/$_pr" 2>/dev/null
       then printf 'brain: %s — %s removed (it did not exist before)\n' "$1" "$_pr" >&2
       else printf 'brain: %s — %s could NOT be removed (it did not exist before)\n' "$1" "$_pr" >&2; _prc=1; fi
+    elif [ -f "$GRAPH/$_pr" ] && cmp -s "$_pb" "$GRAPH/$_pr"; then
+      rm -f "$_pb"     # never changed (its write could not open it): nothing to restore or report
     elif cat "$_pb" > "$GRAPH/$_pr" 2>/dev/null; then
       printf 'brain: %s — %s restored\n' "$1" "$_pr" >&2; rm -f "$_pb"
     else printf 'brain: %s — %s NOT restored; recover it from %s\n' "$1" "$_pr" "$_pb" >&2; _prc=1; fi
