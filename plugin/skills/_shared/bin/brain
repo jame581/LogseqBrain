@@ -782,6 +782,7 @@ cmd_rotate_apply() {
       nested)  _ra_x=$_ra_om; _ra_sc='/^s=/ { $0 = "s=" (substr($0, 3) + 1) }' ;;
       undated) _ra_x=$_ra_om; _ra_sc='/^e=/ { $0 = "e=" (substr($0, 3) + 1) }' ;;
       depth)   _ra_x=$_ra_oa; _ra_sc='NR >= 6 { $0 = "  " $0 }' ;;
+      mpos)    _ra_x=$_ra_om; _ra_sc='/^mpos=/ { $0 = "mpos=" (substr($0, 6) - 2) }' ;;
       mixed)   _ra_x=$_ra_om; _ra_sc= ;;      # the engine skipped its own check (skipmix above)
       *)       die "unknown BRAIN_TEST_CORRUPT_ROTATE mode" ;;
     esac

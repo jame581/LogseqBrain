@@ -178,7 +178,10 @@ function rot_apply(   i, s, e, m) {
   s = ES[1]; e = EE[CUT]
   CONV = 0; AU = IUNIT; INS = -1
   if (arch != "") { rot_archive(); rot_dup(s, e) }
-  m = MARKER ? 0 : SL[SK]
+  # The marker goes before the section's first bullet: after the heading and its own continuation
+  # lines (collapsed::, id::), which belong to the heading block and must stay with it.
+  m = 0
+  if (!MARKER) { m = SL[SK]; while (m < SE[SK] && !FENCE[m + 1] && cr(L[m + 1]) !~ /^[ \t]*- /) m++ }
   # The page: everything but lines s..e, plus the marker as the Session Log's first child.
   NO = 0
   for (i = 1; i <= N; i++) {

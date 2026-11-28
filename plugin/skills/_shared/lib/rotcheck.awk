@@ -8,7 +8,7 @@
 # recomputed here from the page and the pre-move archive, and a claim that disagrees is refused.
 # It reads the files rotate.awk produced and asserts, independently of how they were made:
 #   (a) page-after = page-before minus the one range s..e (whole entries of ## Session Log), plus at
-#       most the fixed marker line, as the first child of ## Session Log;
+#       most the fixed marker line, as the first child of ## Session Log (after the heading's own lines);
 #   (b) archive-after = archive-before (or the fixed header) with the moved lines inserted together, in
 #       order, at the end of its ## Archived Session Log section;
 #   (c) each moved line, leading whitespace removed, is byte-identical to its original;
@@ -63,7 +63,9 @@ END {
   k = 0
   for (j = 1; j <= NS; j++) if (SH[j] == "Session Log" && SL[j] < s && e <= SE[j]) k = j
   if (!k) fail("the moved lines are not inside ## Session Log")
-  if (mpos && mpos != SL[k]) fail("the marker does not follow the ## Session Log heading")
+  # The marker follows the heading and the heading's own continuation lines (collapsed::, id::).
+  hl = SL[k]; while (hl < SE[k] && !FENCE[hl + 1] && cr(L[hl + 1]) !~ /^[ \t]*- /) hl++
+  if (mpos && mpos != hl) fail("the marker does not follow the ## Session Log heading and its properties")
   # The page's top level, lead and unit, from the page itself.
   minind = -1; LEAD = ""; child = ""; tl = 0
   for (i = SL[k] + 1; i <= SE[k]; i++) {
