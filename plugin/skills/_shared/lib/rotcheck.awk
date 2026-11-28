@@ -77,6 +77,15 @@ END {
     if (indent_w(t) == minind) { if (!tl) { LEAD = lw; tl = 1 } }
     else if (child == "") child = lw
   }
+  # An undated top-level bullet led differently from the dated entry above it may be that entry's child.
+  dl = ""; ds = 0
+  for (i = SL[k] + 1; i <= SE[k]; i++) {
+    t = cr(L[i])
+    if (FENCE[i] || t !~ /^[ \t]*- / || indent_w(t) != minind) continue
+    lw = t; sub(/- .*$/, "", lw)
+    if (is_dated(t)) { dl = lw; ds = 1 }
+    else if (ds && lw != dl) fail("line " i " is an undated bullet indented unlike the entry above it (mixed indentation)")
+  }
   PU = unit_of(LEAD, child, "  ")
   if (dec(lead) != LEAD) fail("the engine's top-level lead differs from the page's")
   if (dec(pu) != PU) fail("the engine's indent unit differs from the page's")

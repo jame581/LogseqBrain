@@ -8,7 +8,8 @@
 # Entry: a top-level child of ## Session Log (the minimum bullet indent in the section) whose text starts
 # yyyy-MM-dd, plus every following line up to the next top-level bullet — fenced blocks included, a fence
 # line never starts an entry. The moved entries are one contiguous run of the oldest dated entries, ending
-# before the first undated top-level bullet that follows a dated entry.
+# before the first undated top-level bullet that follows a dated entry. An undated top-level bullet whose
+# leading whitespace differs from the dated entry above it is refused (exit 2): it may be that entry's child.
 # The target is measured on the whole section after the move: heading + the archive marker (when not
 # already there) + undated bullets + kept entries.
 { L[++N] = $0 }
@@ -27,7 +28,7 @@ function rot_section(   k, n) {
 
 # TOPLEAD = leading whitespace of a top-level bullet; IUNIT = the indent unit. Fills EN (dated entries), ES[e]/EE[e] (first/last line), EBY[e] (bytes), EDATE[e]; TOPLEAD, IUNIT; MARKER (1 when a top-level "Older entries:" bullet links the archive); BREAK (line of the first undated
 # top-level bullet after a dated entry, or 0) and RUN (dated entries before it).
-function rot_entries(   i, t, minind, lead, cur, seen, ind, link, d, unit_set, child) {
+function rot_entries(   i, t, minind, lead, cur, seen, ind, link, d, unit_set, child, dlead) {
   minind = -1
   for (i = SL[SK] + 1; i <= SE[SK]; i++) {
     if (FENCE[i]) continue
@@ -44,9 +45,15 @@ function rot_entries(   i, t, minind, lead, cur, seen, ind, link, d, unit_set, c
       if (!unit_set) { TOPLEAD = lead; unit_set = 1 }
       if (index(t, link) && bullet_text(t) ~ /^Older entries:/) MARKER = 1
       if (is_dated(t)) {
+        dlead = lead
         d = t; sub(/^[ \t]*- (###+ +)?\[?\[?/, "", d)
         EN++; ES[EN] = i; EBY[EN] = 0; EDATE[EN] = substr(d, 1, 10); cur = EN; seen = 1
         if (!BREAK) RUN++
+      } else if (seen && lead != dlead && !skipmix) {
+        # A tab child under a 2-space entry measures as top level: whose child it is cannot be told,
+        # and cutting there would split the entry between the two files.
+        printf "brain: mixed indentation in ## Session Log of %s — line %d is an undated bullet indented unlike the entry above it; fix the indentation (brain-doctor), then rerun\n", rel, i > "/dev/stderr"
+        exit 2
       } else if (seen && !BREAK) BREAK = i
     }
     else if (!FENCE[i] && child == "" && t ~ /^[ \t]*- / && indent_w(t) > minind) { child = t; sub(/- .*$/, "", child) }
