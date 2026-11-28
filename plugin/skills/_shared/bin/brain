@@ -291,7 +291,7 @@ resolve_page() {
   fi
   # On a case-insensitive filesystem [ -f ] accepts any spelling: use the one on disk (an exact
   # match wins where both spellings exist).
-  _disk=$(ls "$GRAPH/${_rel%/*}" 2>/dev/null | awk -v w="${_rel##*/}" \
+  _disk=$(ls "$GRAPH/${_rel%/*}" 2>/dev/null | $AWK -v w="${_rel##*/}" \
     '$0 == w { e = $0 } tolower($0) == tolower(w) && c == "" { c = $0 } END { print (e != "" ? e : c) }')
   [ -n "$_disk" ] && _rel="${_rel%/*}/$_disk"
   PAGE_REL=$_rel
@@ -770,7 +770,7 @@ cmd_rotate_apply() {
   graph_lock      # held from the checksums through the Remap
   _ra_f="$GRAPH/$PAGE_REL"; _ra_arel="${PAGE_REL%.md}___SessionArchive.md"; _ra_af="$GRAPH/$_ra_arel"
   # Refuse before anything moves: a second Map line would fail the Remap after the entries are gone.
-  _ra_maps=$(awk '/^- ## / { d = ($0 == "- ## Digest"); next } d && /^[ \t]*- Map:/ { n++ } END { print n + 0 }' "$_ra_f")
+  _ra_maps=$($AWK '/^- ## / { d = ($0 == "- ## Digest"); next } d && /^[ \t]*- Map:/ { n++ } END { print n + 0 }' "$_ra_f")
   [ "$_ra_maps" -le 1 ] || die "$PAGE_REL has $_ra_maps Map lines — run brain-doctor first"
   _ra_sum=$(cksum < "$_ra_f")
   if [ -f "$_ra_af" ]; then _ra_asum=$(cksum < "$_ra_af"); _ra_ain=$_ra_af; _ra_anl=$(nonl "$_ra_af")
