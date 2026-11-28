@@ -1,3 +1,4 @@
+set -e
 # The archive is its old bytes with the 13 oldest entries appended, in order; the page lost exactly them.
 { cat "$TMPDIR/arch.before"; sessionlog_page 13 2048 | sed -n '6,$p'; } > "$RUN/arch.want"
 cmp "$RUN/arch.want" "$G/pages/Projects___R___SessionArchive.md"

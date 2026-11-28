@@ -120,7 +120,7 @@ now_hm() { printf '%s\n' "${BRAIN_NOW:-$(date +%H:%M)}"; }
 # State directory, run directory and today's date: resolved once, here in the main shell.
 # Resolved inside $( ) instead, a die would exit only the subshell and could not stop the run —
 # the caller would get a full section table *and* a failure, or a temp path at the filesystem root.
-STATE_DIR=; RUN_DIR=; TODAY=; INFLIGHT=; ROLLBACK=; LOCKED=; PAIR=
+STATE_DIR=; RUN_DIR=; TODAY=; INFLIGHT=; ROLLBACK=; LOCKED=; PAIR=; PAIR_RB1=; PAIR_RB2=
 
 # pair_restore WHY — put back every file of a two-file write in flight (commit_pair): PAIR holds one
 # "REL<TAB>ROLLBACK" line per file, ROLLBACK `absent` for a file that did not exist before, which is
@@ -151,6 +151,10 @@ cleanup() {
   fi
   INFLIGHT=
   [ -n "$PAIR" ] && pair_restore "interrupted mid-write"
+  # Staged rollback copies of files no write had reached yet: nothing to restore from them.
+  [ -n "$PAIR_RB1" ] && rm -f "$PAIR_RB1"
+  [ -n "$PAIR_RB2" ] && rm -f "$PAIR_RB2"
+  PAIR_RB1=; PAIR_RB2=
   [ -n "$RUN_DIR" ] && rm -rf "$RUN_DIR"
   RUN_DIR=
   # Released last: a restore above still runs under the lock.
@@ -473,18 +477,22 @@ commit_pair() {
     if [ -f "$GRAPH/$_cr" ]; then _now=$(cksum < "$GRAPH/$_cr"); else _now=absent; fi
     if [ "$_now" != "$_cs" ]; then rm -f "$2" "$6"; die "$_cr changed during rotate — rerun"; fi
   done
-  # Rollback copies first (as in commit_write: the in-place cat truncates its target).
+  # Rollback copies first (as in commit_write: the in-place cat truncates its target). PAIR_RB1/2 name
+  # copies not yet in PAIR, so the cleanup trap removes them if a signal lands while they are staged.
+  # A file enters PAIR only just before its own write: a page never written is never rewritten.
   _rb1="$STATE_DIR/rollback.$$.1"; _rb2=absent
+  PAIR_RB1=$_rb1
   cp "$GRAPH/$1" "$_rb1" || { rm -f "$2" "$6"; die "cannot stage a rollback copy of $1 — refusing to write"; }
   if [ -f "$GRAPH/$5" ]; then
-    _rb2="$STATE_DIR/rollback.$$.2"
-    cp "$GRAPH/$5" "$_rb2" || { rm -f "$2" "$6" "$_rb1"; die "cannot stage a rollback copy of $5 — refusing to write"; }
+    _rb2="$STATE_DIR/rollback.$$.2"; PAIR_RB2=$_rb2
+    cp "$GRAPH/$5" "$_rb2" || { rm -f "$2" "$6"; die "cannot stage a rollback copy of $5 — refusing to write"; }
   fi
-  PAIR="$5$TAB$_rb2$NL$1$TAB$_rb1"
+  PAIR="$5$TAB$_rb2"; PAIR_RB2=
   cat "$6" > "$GRAPH/$5"; _wrc=$?
   if [ "$_wrc" = 0 ]; then
     # test-only: interrupted after the archive is written, before the page.
     [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_KILL_BETWEEN_PAIR:-}" ] && kill -TERM $$
+    PAIR="$PAIR$NL$1$TAB$_rb1"; PAIR_RB1=
     if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_FAIL_PAIR:-}" ]; then : > "$GRAPH/$1"; _wrc=1   # test-only: truncate, then fail
     else cat "$2" > "$GRAPH/$1"; _wrc=$?; fi
   fi
@@ -761,8 +769,12 @@ cmd_rotate_apply() {
     case $BRAIN_TEST_CORRUPT_ROTATE in
       text)   _ra_x=$_ra_oa; _ra_sc='NR == 7 { $0 = $0 "!" }' ;;
       indent) _ra_x=$_ra_oa; _ra_sc='NR == 7 { $0 = " " $0 }' ;;
-      page)   _ra_x=$_ra_op; _ra_sc='NR == 2 { print }' ;;
-      *)      _ra_x=$_ra_om; _ra_sc='/^ins=/ { $0 = "ins=" (substr($0, 5) - 1) }' ;;
+      page)    _ra_x=$_ra_op; _ra_sc='NR == 2 { print }' ;;
+      ins)     _ra_x=$_ra_om; _ra_sc='/^ins=/ { $0 = "ins=" (substr($0, 5) - 1) }' ;;
+      au)      _ra_x=$_ra_om; _ra_sc='/^au=/ { $0 = "au=t" }' ;;
+      nested)  _ra_x=$_ra_om; _ra_sc='/^s=/ { $0 = "s=" (substr($0, 3) + 1) }' ;;
+      undated) _ra_x=$_ra_om; _ra_sc='/^e=/ { $0 = "e=" (substr($0, 3) + 1) }' ;;
+      *)       die "unknown BRAIN_TEST_CORRUPT_ROTATE mode" ;;
     esac
     $AWK "$_ra_sc { print }" "$_ra_x" > "$_ra_x.c" && mv "$_ra_x.c" "$_ra_x"
   fi
@@ -772,7 +784,8 @@ cmd_rotate_apply() {
     -v ins="$(meta_get ins "$_ra_om")" -v lead="$(meta_get lead "$_ra_om")" -v pu="$(meta_get pu "$_ra_om")" \
     -v au="$(meta_get au "$_ra_om")" -v pa="$_ra_op" -v ab="$_ra_ab" -v aa="$_ra_oa" "$_ra_f") || exit 2
   _ra_d1=$(printf '%s\n' "$_ra_ck" | sed -n 's/^d1=//p'); _ra_d2=$(printf '%s\n' "$_ra_ck" | sed -n 's/^d2=//p')
-  # Baselines of both files as they are now, so the check below reports what the move added.
+  # Baselines of both files as they are now, so the check below reports what the move added. This
+  # resets the page's save-begin baseline: rotate runs after save-finish (rotation.md), never inside a save.
   save_baseline "$PAGE_REL"; save_baseline "$_ra_arel"
   commit_pair "$PAGE_REL" "$_ra_op" "$_ra_sum" "$_ra_d1" "$_ra_arel" "$_ra_oa" "$_ra_asum" "$_ra_d2"
   cat "$_ra_out"

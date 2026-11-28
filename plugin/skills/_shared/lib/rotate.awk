@@ -130,6 +130,27 @@ function rot_archive(   i, inf, hk, n, t, minind, ind, top, child, lead) {
   else if (child != "") AU = (child ~ /^\t/) ? "\t" : child
   else AU = IUNIT
   CONV = (AU != IUNIT)
+  # The moved entries must land at the depth the archive's own entries sit at: converting the unit
+  # keeps each line's level, so a different top-level depth would nest them under an old entry.
+  if (minind >= 0 && indent_w(top) / indent_w(AU) != indent_w(TOPLEAD) / indent_w(IUNIT)) {
+    printf "brain: %s nests entries at a different depth than %s — not rotating\n", archrel, name > "/dev/stderr"
+    exit 2
+  }
+}
+
+# A run that crashed between its two writes left the moved lines at the end of the archive section
+# while the page still holds them: refuse rather than append them twice. Checks whether the section
+# ends with the first k lines to move, for any k.
+function rot_dup(s, e,   k, j, ok, m) {
+  m = e - s + 1
+  for (k = 1; k <= m && k <= INS; k++) {
+    ok = 1
+    for (j = 1; j <= k && ok; j++) if ((A[INS - k + j] "") != (reindent(L[s + j - 1]) "")) ok = 0
+    if (ok) {
+      printf "brain: %s already holds these entries — a previous rotation was interrupted; check both files\n", archrel > "/dev/stderr"
+      exit 2
+    }
+  }
 }
 
 # rout(line) buffers one output line; rflush(FILE, nl) writes the buffer to FILE, the last line without
@@ -144,9 +165,12 @@ function rot_apply(   i, s, e, m) {
   if (SIZE <= trigger + 0) { print "plan: nothing to rotate (under trigger)"; exit 0 }
   if (EN <= keepmin + 0) { printf "plan: nothing to rotate (only %d dated entries)\n", EN; exit 0 }
   if (CUT < 1) { print "plan: nothing to rotate (no entry can move)"; exit 0 }
+  # A column-0 "## Session Log" leaves its entries at column 0, siblings of the heading: there is no
+  # archive depth that holds them the same way.
+  if (cr(L[SL[SK]]) !~ /^- ## /) { printf "brain: rotate needs a bullet heading (- ## Session Log) in %s\n", name > "/dev/stderr"; exit 2 }
   s = ES[1]; e = EE[CUT]
   CONV = 0; AU = IUNIT; INS = -1
-  if (arch != "") rot_archive()
+  if (arch != "") { rot_archive(); rot_dup(s, e) }
   m = MARKER ? 0 : SL[SK]
   # The page: everything but lines s..e, plus the marker as the Session Log's first child.
   NO = 0

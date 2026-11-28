@@ -3,8 +3,9 @@
 #     -v s=N -v e=N -v mpos=N -v ins=N -v lead=ENC -v pu=ENC -v au=ENC
 #     -v pa=PAGE_AFTER -v ab=ARCHIVE_BEFORE|"" -v aa=ARCHIVE_AFTER   PAGE_BEFORE
 # s..e: the moved lines of the page; mpos: the line the marker follows (0: no marker); ins: the archive
-# line the moved lines follow (-1: a new archive, after its header). lead/pu/au: the page's top-level
-# lead, the page's indent unit and the archive's, written with t = tab, s = space.
+# line the moved lines follow (-1: a new archive, after its header). lead/pu/au: the engine's claims for
+# the page's top-level lead, the page's indent unit and the archive's (t = tab, s = space). They are
+# recomputed here from the page and the pre-move archive, and a claim that disagrees is refused.
 # It reads the files rotate.awk produced and asserts, independently of how they were made:
 #   (a) page-after = page-before minus the one range s..e (whole entries of ## Session Log), plus at
 #       most the fixed marker line, as the first child of ## Session Log;
@@ -32,6 +33,14 @@ function conv(w,   cw, uw, lv, o, k) {
   return o
 }
 
+# unit_of(top, child, fallback) — an indent unit: the top-level lead, else the first child's (a tab,
+# or its spaces), else fallback.
+function unit_of(top, child, fb) {
+  if (top != "") return top
+  if (child != "") return (child ~ /^\t/) ? "\t" : child
+  return fb
+}
+
 # One moved line: archive line n against page line o, checks (c) and (d).
 function moved_ok(n, o, i) {
   if ((strip(n) "") != (strip(o) "")) fail("moved line " i " changed after its indentation")
@@ -40,15 +49,34 @@ function moved_ok(n, o, i) {
 
 END {
   NONL = nonl; scan()
-  PU = dec(pu); AU = dec(au); LEAD = dec(lead)
   s += 0; e += 0; mpos += 0; ins += 0
-  if (PU == "" || AU == "") fail("no indent unit")
   if (s < 1 || e < s || e >= N) fail("moved range " s "-" e " is not inside the page")
   k = 0
   for (j = 1; j <= NS; j++) if (SH[j] == "Session Log" && SL[j] < s && e <= SE[j]) k = j
   if (!k) fail("the moved lines are not inside ## Session Log")
   if (mpos && mpos != SL[k]) fail("the marker does not follow the ## Session Log heading")
-  if (FENCE[s] || !is_dated(L[s])) fail("line " s " does not start a dated entry")
+  # The page's top level, lead and unit, from the page itself.
+  minind = -1; LEAD = ""; child = ""; tl = 0
+  for (i = SL[k] + 1; i <= SE[k]; i++) {
+    t = cr(L[i])
+    if (!FENCE[i] && t ~ /^[ \t]*- /) { ind = indent_w(t); if (minind < 0 || ind < minind) minind = ind }
+  }
+  for (i = SL[k] + 1; i <= SE[k]; i++) {
+    t = cr(L[i])
+    if (FENCE[i] || t !~ /^[ \t]*- /) continue
+    lw = t; sub(/- .*$/, "", lw)
+    if (indent_w(t) == minind) { if (!tl) { LEAD = lw; tl = 1 } }
+    else if (child == "") child = lw
+  }
+  PU = unit_of(LEAD, child, "  ")
+  if (dec(lead) != LEAD) fail("the engine's top-level lead differs from the page's")
+  if (dec(pu) != PU) fail("the engine's indent unit differs from the page's")
+  if (FENCE[s] || cr(L[s]) !~ /^[ \t]*- / || indent_w(cr(L[s])) != minind) fail("line " s " is not a top-level bullet")
+  if (!is_dated(L[s])) fail("line " s " does not start a dated entry")
+  for (i = s; i <= e; i++) {
+    t = cr(L[i])
+    if (!FENCE[i] && t ~ /^[ \t]*- / && indent_w(t) == minind && !is_dated(t)) fail("line " i " is a top-level bullet without a date")
+  }
   t = cr(L[e + 1])
   if (e < SE[k] && (FENCE[e + 1] || t !~ /^[ \t]*- / || indent_w(t) > indent_w(cr(L[s]))))
     fail("the moved run ends inside an entry (line " e ")")
@@ -76,7 +104,8 @@ END {
   NA1 = rd(aa, A1); d2 = 0; M = e - s + 1
   if (ab == "") {
     if (ins != -1) fail("a new archive has no insertion line")
-    if (PU != AU) fail("a new archive is converted")
+    AU = PU
+    if (dec(au) != AU) fail("the engine's archive unit differs from the page's (a new archive is not converted)")
     H[1] = "type:: session-archive" CRS
     H[2] = ((name ~ /^Tasks\//) ? "task:: [[" : "project:: [[") name "]]" CRS
     H[3] = "created:: " today CRS
@@ -88,13 +117,30 @@ END {
   } else {
     NA0 = rd(ab, A0); inf = 0; hk = 0; hend = 0; nh = 0
     for (i = 1; i <= NA0; i++) {
-      if (is_fence_line(A0[i])) { inf = !inf; continue }
+      if (is_fence_line(A0[i])) { A0F[i] = 1; inf = !inf; continue }
+      A0F[i] = inf
       if (inf || heading_text(A0[i]) == "") continue
       if (hk && !hend) hend = i - 1
       if (heading_text(A0[i]) == "Archived Session Log") { nh++; if (!hk) hk = i }
     }
     if (nh != 1) fail("the archive has " nh " ## Archived Session Log sections")
     if (!hend) hend = NA0
+    # The archive's unit, from the pre-move archive's section.
+    aminind = -1; atop = ""; achild = ""; atl = 0
+    for (i = hk + 1; i <= hend; i++) {
+      t = cr(A0[i])
+      if (A0F[i] || t !~ /^[ \t]*- /) continue
+      ind = indent_w(t); if (aminind < 0 || ind < aminind) aminind = ind
+    }
+    for (i = hk + 1; i <= hend; i++) {
+      t = cr(A0[i])
+      if (A0F[i] || t !~ /^[ \t]*- /) continue
+      lw = t; sub(/- .*$/, "", lw)
+      if (indent_w(t) == aminind) { if (!atl) { atop = lw; atl = 1 } }
+      else if (achild == "") achild = lw
+    }
+    AU = unit_of(atop, achild, PU)
+    if (dec(au) != AU) fail("the engine's archive unit differs from the archive's")
     if (ins != hend) fail("the insertion line " ins " is not the end of ## Archived Session Log (" hend ")")
     for (i = 1; i <= ins; i++) if ((A1[i] "") != (A0[i] "")) fail("archive line " i " changed")
     for (i = s; i <= e; i++) { moved_ok(A1[ins + i - s + 1], L[i], i); d2 += length(A1[ins + i - s + 1]) + 1 }

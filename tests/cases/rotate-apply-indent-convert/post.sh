@@ -1,3 +1,4 @@
+set -e
 # Each leading tab becomes the archive's 2-space unit; nothing after the indentation changes.
 { cat "$TMPDIR/arch.before"
   sed -n '4,29p' "$TMPDIR/page.before" | awk '{ s = $0; p = ""; while (substr(s, 1, 1) == "\t") { p = p "  "; s = substr(s, 2) } print p s }'; } > "$RUN/arch.want"
