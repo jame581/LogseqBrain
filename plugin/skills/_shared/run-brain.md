@@ -39,6 +39,7 @@ The script resolves the graph itself: `--graph DIR`, then `LOGSEQ_BRAIN_PATH`, t
 | `tail <page> '<section>' [--entries N] [--max B]` | The newest dated entries, byte-bounded, never zero |
 | `search '<term>' [--page P] [--section S] [--context N]` | Counts first. Hits only when there are ≤ 20 and they fit in 4 KB; context windows only up to 8 KB. Never searches `logseq/`. |
 | `links <page> [--context N] [--max B]` | Backlinks (`[[page]]`, `#[[page]]`; a bare task ID means `Tasks/<ID>`) and plain mentions, counts first, newest journal first. Hit lines only when there are ≤ 20 and they fit in 4 KB; context windows only up to `--max` (default 8 KB). The page need not exist. |
+| `where <key>[::<value>] [--page P]` | Property lines `key:: value` (key case-insensitive; with `::value`, a case-insensitive substring of the value), outside backticks and fences. `where: N in M files`, then `file:line<TAB>key:: value` when there are ≤ 20 and they fit in 4 KB, else per-file counts (30 files at most, then `+K more files`). Never reads `logseq/`. |
 | `check <file…>` | After writing: lint only what was added since the baseline, with a `fix <rule>:` hint per rule that fired |
 | `lint [--all \| files…]` | Every rule over whole files (brain-doctor) |
 | `status` | One TSV row per project and task page (brain-status) |

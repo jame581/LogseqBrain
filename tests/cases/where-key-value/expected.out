@@ -1,0 +1,4 @@
+where: 2 in 2 files
+pages/Tasks___A-1.md:1	status:: blocked
+pages/Tasks___B-2.md:1	status:: Blocked
+coverage: showed 2 of 2 lines in 2 files (scope: pages/, journals/)

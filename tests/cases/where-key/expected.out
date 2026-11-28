@@ -1,0 +1,4 @@
+where: 2 in 2 files
+pages/Tasks___B-2.md:2	task-id:: ABC-1
+pages/Tasks___C-3.md:1	task-id:: ABC-2
+coverage: showed 2 of 2 lines in 2 files (scope: pages/, journals/)

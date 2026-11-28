@@ -38,6 +38,7 @@ usage: brain <command> [args] [--graph DIR]
   digest <page> [--apply]               digest + checks; --apply rewrites only the Map line
   search <term> [--page P] [--section S] [--context N]
   links <page> [--context N] [--max B]  backlinks and mentions of a page, count first
+  where <key>[::<value>] [--page P]     property lines (key:: value) across the graph, count first
   journal <page> [--date yyyy-MM-dd]    that page's mentions in a journal, shrunk to ~2 KB
   check <file…>                         lint lines added since each file's baseline
   lint [--all | <file…>]                every rule over whole files
@@ -608,6 +609,27 @@ cmd_links() {
   links_run "$_pg" -v ctx="$_ctx" -v max="$_max"
 }
 
+cmd_where() {
+  [ $# -ge 1 ] || die "usage: brain where <key>[::<value>] [--page P]"
+  _wh_q=$1; shift; _wh_pg=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --page) [ $# -ge 2 ] || die "--page needs a page"; _wh_pg=$2; shift 2 ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  case $_wh_q in ''|::*) die "usage: brain where <key>[::<value>] [--page P]" ;; esac
+  _wh_list="$RUN_DIR/where.lst"
+  if [ -n "$_wh_pg" ]; then
+    resolve_page "$_wh_pg"; printf '%s\n' "$PAGE_REL" > "$_wh_list"; _wh_scope=$PAGE_REL
+  else
+    (cd "$GRAPH" && list_md) > "$_wh_list"; _wh_scope="pages/, journals/"
+  fi
+  (cd "$GRAPH" && BRAIN_WHERE=$_wh_q run_awk where -v listfile="$_wh_list" -v scope="$_wh_scope")
+  _wh_rc=$?
+  [ "$_wh_rc" = 0 ] || die "where failed (awk exit $_wh_rc)"
+}
+
 cmd_journal() {
   [ $# -ge 1 ] || die "usage: brain journal <page> [--date yyyy-MM-dd]"
   resolve_page "$1"; shift
@@ -1042,6 +1064,7 @@ case $cmd in
   check)             resolve_graph; init_run; cmd_check "$@" ;;
   search)            resolve_graph; init_run; cmd_search "$@" ;;
   links)             resolve_graph; init_run; cmd_links "$@" ;;
+  where)             resolve_graph; init_run; cmd_where "$@" ;;
   journal)           resolve_graph; init_run; cmd_journal "$@" ;;
   activity)          resolve_graph; init_run; cmd_activity "$@" ;;
   status)            resolve_graph; init_run; cmd_status ;;
