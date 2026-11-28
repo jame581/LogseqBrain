@@ -1,4 +1,3 @@
-set -e
 # The Map is recomputed for the smaller page and names the archive; digest-updated:: stays; nothing
 # else on the page changed beyond the move.
 grep -q '^digest-updated:: 2026-09-01$' "$G/pages/Projects___R.md"

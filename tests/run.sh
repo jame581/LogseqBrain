@@ -9,7 +9,7 @@
 # expected.files/<path> — each compared with $G/<path>; every such path must be listed in target;
 # skip.sh — optional; sourced in a subshell after setup.sh (CASE, G, BRAIN_AWK set); exit 0 = skip the case;
 # expected.exit may be `any` (no exit-code check; post.sh asserts it via $RUN/exit);
-# post.sh — sourced after the run (CASE, G, RUN set); a nonzero exit fails the case.
+# post.sh — sourced after the run (CASE, G, RUN set) under set -e: any failing command fails the case.
 set -u
 LC_ALL=C; export LC_ALL
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -107,7 +107,10 @@ for case_dir in "$ROOT"/tests/cases/${1:-*}/; do
     done < "$run/expfiles"
   fi
   if [ -f "$case_dir/post.sh" ]; then
-    if ! (CASE=$case_dir G=$G RUN=$run; . "$case_dir/post.sh") > "$run/post.out" 2>&1; then
+    # set -e: every line of post.sh asserts. The subshell runs untested (not under if/!/&&), since a
+    # shell ignores set -e inside anything whose status is being tested; its status is read after.
+    (set -e; CASE=$case_dir G=$G RUN=$run; . "$case_dir/post.sh") > "$run/post.out" 2>&1; _prc=$?
+    if [ "$_prc" != 0 ]; then
       ok=0; echo "  post.sh failed"; sed 's/^/  /' "$run/post.out"
     fi
   fi
