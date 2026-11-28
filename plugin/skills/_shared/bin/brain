@@ -583,13 +583,13 @@ links_name() {
 
 # links_run NAME [awk -v args…] — the links.awk run over pages/ and journals/ (the page need not exist).
 links_run() {
-  _ln=$(links_name "$1"); shift
-  [ -n "$_ln" ] || die "usage: brain links <page> [--context N] [--max BYTES]"
-  _list="$RUN_DIR/links.lst"
-  (cd "$GRAPH" && list_md) > "$_list"
-  (cd "$GRAPH" && BRAIN_PAGE=$_ln run_awk links -v listfile="$_list" -v scope="pages/, journals/" "$@")
-  _rc=$?
-  [ "$_rc" = 0 ] || die "links failed (awk exit $_rc)"
+  _lk_name=$(links_name "$1"); shift
+  [ -n "$_lk_name" ] || die "usage: brain links <page> [--context N] [--max BYTES]"
+  _lk_list="$RUN_DIR/links.lst"
+  (cd "$GRAPH" && list_md) > "$_lk_list"
+  (cd "$GRAPH" && BRAIN_PAGE=$_lk_name run_awk links -v listfile="$_lk_list" -v scope="pages/, journals/" "$@")
+  _lk_rc=$?
+  [ "$_lk_rc" = 0 ] || die "links failed (awk exit $_lk_rc)"
 }
 
 # links_summary NAME — "links: N in M files (newest <file>)" (Task 6's load line); needs init_run.
@@ -1049,12 +1049,13 @@ case $cmd in
   save-begin)        resolve_graph; init_run; cmd_save_begin "$@" ;;
   save-finish)       resolve_graph; init_run; cmd_save_finish "$@" ;;
   # Test-only arms: each new writer and the validator alone (tests/cases/sessions-*, index-*, validate-*).
-  _write-sessions|_write-index|_validate)
+  _write-sessions|_write-index|_validate|_links-summary)
     [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] || die "unknown command: $cmd (try: brain help)"
     resolve_graph; init_run
     case $cmd in
       _write-sessions) write_sessions "$1" "$2" ;;
       _write-index)    write_index "$1" "$2" ;;
+      _links-summary)  links_summary "$1" ;;
       _validate)       validate_text "$1" "$2" "$3" || exit 1 ;;
     esac ;;
   # --- dispatch end ---

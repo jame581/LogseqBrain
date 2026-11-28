@@ -2,7 +2,7 @@
 #   -v listfile=FILE -v ctx=N|"" -v max=BYTES -v scope=TEXT -v summary=1|0 ; the page name arrives as
 #   ENVIRON["BRAIN_PAGE"] (not -v, which would rewrite backslashes).
 # A link is "[[name]]" (also inside "#[[name]]"), matched whole and case-insensitively, outside backticks
-# and fences; one per line. A mention is the name's token (the ID of a Tasks/ page) as a whole word
+# and fences; one per line. A mention is the name's last segment (the text after the last "/") as a whole word
 # (not touched by [A-Za-z0-9-]) on a line that is not a link line. The page's own file is skipped.
 
 function wordhit(s, w,   p, b, a, rest, off) {
@@ -29,12 +29,12 @@ BEGIN {
   MAXHITS = 20; MAXBYTES = 4096; MAXFILES = 30
   if (max == "") max = 8192
   name = ENVIRON["BRAIN_PAGE"]; lname = tolower(name)
-  tok = (name ~ /^[Tt]asks\//) ? substr(lname, 7) : lname
-  self = name; gsub(/\//, "___", self); self = "pages/" self ".md"
+  tok = lname; sub(/.*\//, "", tok)
+  self = name; gsub(/\//, "___", self); self = tolower("pages/" self ".md")
   needle = "[[" lname "]]"
   NL = 0; NM = 0; MF = 0; NF = 0; HB = 0; CTXB = 0; NWIN = 0; OVER = 0
   while ((getline f < listfile) > 0) {
-    if (f == self) continue
+    if (tolower(f) == self) continue
     N = 0; inf = 0; nl = 0; nm = 0; wa = 0
     while ((getline ln < f) > 0) L[++N] = ln
     close(f)
@@ -69,7 +69,8 @@ BEGIN {
   for (i = 1; i <= NF; i++) if (FN[i] !~ /^journals\//) ORD[++NO] = i
   if (summary) {
     if (NL == 0) print "links: 0 in 0 files"
-    else printf "links: %d in %s (newest %s)\n", NL, pl(NF, "file"), FN[ORD[1]]
+    else if (FN[ORD[1]] ~ /^journals\//) printf "links: %d in %s (newest %s)\n", NL, pl(NF, "file"), FN[ORD[1]]
+    else printf "links: %d in %s\n", NL, pl(NF, "file")
     exit 0
   }
   printf "links: %d in %s\n", NL, pl(NF, "file")
