@@ -27,8 +27,8 @@ Then say **"init brain"** to set up the graph, and **"init brain project MyProje
 ## Skills
 
 - **brain-init**: set up the graph, or add a project page ("init brain", "init brain project MyProject").
-- **brain-load**: load a project's digest, about 2 KB however large the page is, and say what it didn't read ("load MyProject").
-- **brain-save**: surgical appends of decisions, progress and plans, with a format check on every save ("save to brain"). Never saves without your confirmation.
+- **brain-load**: load a project's or task's digest, about 2 KB however large the page is, and say what it didn't read ("load MyProject", "load CRMGM-2070"). Offers to create a missing task page.
+- **brain-save**: surgical appends of decisions, progress and plans, with a format check on every save ("save to brain"). Never saves without your confirmation. Suggests moving old Session Log entries to an archive page once a page passes 32 KB.
 - **brain-status**: dashboard of all projects and tasks ("brain status", "brain stats").
 - **brain-doctor**: lint and, after a backup and your confirmation, repair graph format problems ("brain doctor").
 

@@ -2,14 +2,16 @@
 
 ## Shipped
 
-### v0.13.0 — Graph policy (in release)
-- Task-first entry: load by Jira task ID (`brain where`, with an offer to create the page when none exists), a task-page template, and a minimal task stub from brain-save. `_shared/task-pages.md` holds the rules.
-- Size-based Session Log rotation for project and task pages through `brain rotate [--apply]`: the helper's fifth write kind, which moves whole entries verbatim between a page and its `SessionArchive` page (two-file verified commit, refusals). Rotation runs after `save-finish`.
+### v0.13.0 — Graph policy
+- Task-first entry: "load CRMGM-2070" loads a task page by any tracker ID (`KEY-123`: Jira, YouTrack, Linear). When none exists it shows how often the ID is linked and offers to create the page. Adds a task-page template and a minimal task stub from brain-save. `_shared/task-pages.md` holds the rules.
+- Size-based Session Log rotation for project and task pages through `brain rotate [--apply]`: the helper's fifth write kind, which moves whole entries verbatim from a page to its `SessionArchive` page (two-file verified commit). It refuses rather than guess on layouts it can't move safely: mixed indentation, a newest-first log, code it would have to re-indent, an archive with an open code fence, a page that changed mid-run. Rotation runs after `save-finish`.
 - Property vocabulary: `lib/properties.txt` is the single list, `unknown-property-key` replaces `new-property-key`, and brain-doctor offers property pages, with ranked stubs and synonym fixes (`_shared/properties.md`).
 - brain-save re-checks stale `open::` items (`== open` in `save-begin`), has a `status::` path for project pages, and offers a missing task page.
 - brain-load: matching over Projects and Tasks, task-page fallback when there is no digest, task staleness wording. New read-only `brain links` and `brain where`.
 - Helper review fixes: H4 (cap judged with the recomputed Map), H5 (Map before a child fence), H8 (UTF-8 BOM), H9 (byte-level write check), H10 (numeric arguments validated), `list_md` for large graphs, a sweep of stale `run.*` files. The golden harness gained `skip.sh`, `expected.exit any` and an enforced `post.sh`.
 - New eval cases: `load-task-missing`, `task-create`, `save-open-check`, `rotate-size`.
+- An independent whole-branch review found no byte-loss path. Its fixes keep the heading's `collapsed::`/`id::` lines with the heading, trap HUP/QUIT/PIPE so an interrupted rotation is restored, and accept Logseq's built-in property keys. Deferred minors are in the review backlog.
+- Eval suite 2026-11-28, Claude Code 2.1.303, on `fe9f9b9`: 14/15. `save-basic` missed one grader once (the summary left out the named function) and passed on two reruns. `load-digest` 2 calls, `load-task-missing` 2, `save-basic` 6.
 - See `docs/superpowers/specs/2026-11-28-v0.13.0-design.md`; the cost baseline for v0.13.1 is annotated at its end.
 
 ### v0.12.2 — Directory review fix and safety fixes

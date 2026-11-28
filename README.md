@@ -63,8 +63,9 @@ Then say **"init brain"** to set up the graph structure, and **"init brain proje
 - Anything it didn't read is one question away — ask and it greps for just that, announcing each step
 - Since v0.12.0 a digest load is 2 tool calls and a save about 6, down from 11 and 27 (measured with the eval suite in `evals/`)
 - "load MyProject full" — loads everything including decisions, implementation, linked tasks
+- "load CRMGM-2070" — loads a task page by its tracker ID (any `KEY-123` form: Jira, YouTrack, Linear). If there's no page yet, it says how often the ID is linked in the graph and offers to create one; it never creates it unasked
 - "load brain" — loads a high-level overview of all projects
-- "what do we know about strategy pattern" — searches across the graph
+- "what do we know about strategy pattern", "search brain for X" — searches across the graph
 
 **brain-save** — Save the current session's work to the graph.
 - "save to brain" — saves decisions, progress, and plans from this session
@@ -75,7 +76,10 @@ Then say **"init brain"** to set up the graph structure, and **"init brain proje
 - Updates Meta.md when new user preferences are discovered
 - Jira comment drafts are stored verbatim in fenced code blocks
 - Every save ends with one helper call that writes the journal's `## Sessions` bullet, the `Index.md` one-liner and the digest Map, then checks every file the save touched for format problems before it logs the save. The text it writes itself is checked first: a refusal writes none of it and says what to fix
-- Seeds and updates task `status::` as work progresses, and suggests Session Log rotation to a `SessionArchive` page once a project or task page grows past 32 KB (the helper moves the entries verbatim)
+- Seeds and updates task `status::` as work progresses; "mark MyProject paused" sets a project's status without a full save
+- Re-checks the page's `open::` items on each save, drops the ones the session resolved, and after 30 days asks about the rest in one question
+- Suggests Session Log rotation to a `SessionArchive` page once a project or task page grows past 32 KB ("rotate session log"). On a yes, the helper moves the oldest entries verbatim, writing both files or neither, and refuses any layout it can't move safely
+- Offers to create a task page when the session worked on a task that has none
 - Refreshes the project's `Index.md` one-liner and the page's digest on every save, so the cheap-recall surface never goes stale; a page without a digest gets one on its first save
 
 **brain-status** — Quick dashboard of all projects.
@@ -90,7 +94,8 @@ Then say **"init brain"** to set up the graph structure, and **"init brain proje
 - "brain doctor" / "check brain health" — scans for format problems and reports them
 - "fix brain" / "clean up brain" — repairs them after a backup and your confirmation
 - Catches the things that quietly create empty "phantom" pages or broken macros: code wrapped in `{{ }}`, bare `#number`/hex tags (and `#` after a letter, as in `C#-parity`), un-namespaced `[[Task]]` links, `[[file://]]` links, relative file links, and links whose description is itself a link
-- Also flags malformed properties, links to pages that don't exist, one-off property keys, duplicate entries and structural gaps
+- Also flags malformed properties, links to pages that don't exist, property keys outside the plugin's fixed list (with the right key when it's a known synonym), duplicate entries and structural gaps
+- Ranks the most-linked missing task pages and offers stubs for them, and offers to turn off Logseq's `:property-pages/enabled?` so property keys stop becoming pages
 - Reports unfenced Jira markup residue and guides a one-time batch backfill of missing task `status::`
 - Reports digests that are missing, stale, over their 800 B cap, or whose Map is stale, mislabelled, duplicated or can't converge, and can backfill missing ones in one guided pass ("backfill digests")
 
