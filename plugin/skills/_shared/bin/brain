@@ -768,9 +768,13 @@ cmd_rotate_apply() {
   else _ra_asum=absent; _ra_ain=; _ra_anl=0; fi
   _ra_op="$RUN_DIR/rotate.page"; _ra_oa="$RUN_DIR/rotate.arch"; _ra_om="$RUN_DIR/rotate.meta"; _ra_out="$RUN_DIR/rotate.out"
   _ra_nl=$(nonl "$_ra_f")
-  # test-only: let a mixed-indentation page through the engine, so rotcheck.awk's own refusal is tested.
-  _ra_sm=; [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ "${BRAIN_TEST_CORRUPT_ROTATE:-}" = mixed ] && _ra_sm=1
-  run_awk rotate -v rel="$PAGE_REL" -v name="$PAGE_NAME" -v nonl="$_ra_nl" -v mode=apply -v skipmix="$_ra_sm" \
+  # test-only: let a mixed-indentation page, or fenced code into another unit, through the engine, so
+  # rotcheck.awk's own refusal is tested.
+  _ra_sm=
+  if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ]; then
+    case ${BRAIN_TEST_CORRUPT_ROTATE:-} in mixed|fence) _ra_sm=$BRAIN_TEST_CORRUPT_ROTATE ;; esac
+  fi
+  run_awk rotate -v rel="$PAGE_REL" -v name="$PAGE_NAME" -v nonl="$_ra_nl" -v mode=apply -v skip="$_ra_sm" \
     -v keepmin=5 -v target=16384 -v trigger=32768 -v arch="$_ra_ain" -v anonl="$_ra_anl" -v archrel="$_ra_arel" \
     -v today="$TODAY" -v outpage="$_ra_op" -v outarch="$_ra_oa" -v outmeta="$_ra_om" "$_ra_f" > "$_ra_out"
   _ra_rc=$?
@@ -790,7 +794,7 @@ cmd_rotate_apply() {
       undated) _ra_x=$_ra_om; _ra_sc='/^e=/ { $0 = "e=" (substr($0, 3) + 1) }' ;;
       depth)   _ra_x=$_ra_oa; _ra_sc='NR >= 6 { $0 = "  " $0 }' ;;
       mpos)    _ra_x=$_ra_om; _ra_sc='/^mpos=/ { $0 = "mpos=" (substr($0, 6) - 2) }' ;;
-      mixed)   _ra_x=$_ra_om; _ra_sc= ;;      # the engine skipped its own check (skipmix above)
+      mixed|fence) _ra_x=$_ra_om; _ra_sc= ;;  # the engine skipped its own check (skip above)
       *)       die "unknown BRAIN_TEST_CORRUPT_ROTATE mode" ;;
     esac
     $AWK "$_ra_sc { print }" "$_ra_x" > "$_ra_x.c" && mv "$_ra_x.c" "$_ra_x"

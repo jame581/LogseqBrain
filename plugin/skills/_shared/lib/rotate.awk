@@ -1,5 +1,6 @@
 # rotate.awk — `brain rotate`.  -v rel=REL -v name=PAGENAME -v nonl=0|1 -v mode=plan|apply
 #   -v keepmin=5 -v target=16384 -v trigger=32768
+#   -v skip=mixed|fence (test-only: skip that refusal, so rotcheck.awk's own is tested)
 #   apply also: -v arch=FILE|"" (the existing archive) -v anonl=0|1 -v archrel=REL -v today=yyyy-MM-dd
 #               -v outpage=FILE -v outarch=FILE -v outmeta=FILE
 # mode=plan prints the dry-run plan and writes nothing. mode=apply writes the would-be page and archive
@@ -49,7 +50,7 @@ function rot_entries(   i, t, minind, lead, cur, seen, ind, link, d, unit_set, c
         d = t; sub(/^[ \t]*- (###+ +)?\[?\[?/, "", d)
         EN++; ES[EN] = i; EBY[EN] = 0; EDATE[EN] = substr(d, 1, 10); cur = EN; seen = 1
         if (!BREAK) RUN++
-      } else if (seen && lead != dlead && !skipmix) {
+      } else if (seen && lead != dlead && skip != "mixed") {
         # A tab child under a 2-space entry measures as top level: whose child it is cannot be told,
         # and cutting there would split the entry between the two files.
         printf "brain: mixed indentation in ## Session Log of %s — line %d is an undated bullet indented unlike the entry above it; fix the indentation (brain-doctor), then rerun\n", rel, i > "/dev/stderr"
@@ -189,6 +190,12 @@ function rot_apply(   i, s, e, m) {
   s = ES[1]; e = EE[CUT]
   CONV = 0; AU = IUNIT; INS = -1
   if (arch != "") { rot_archive(); rot_dup(s, e) }
+  # Converting the unit rewrites each line's whole leading whitespace. Inside a fenced block part of
+  # that is the code's own indentation, which must stay byte-identical: refuse rather than guess.
+  if (CONV && skip != "fence") for (i = s; i <= e; i++) if (FENCE[i]) {
+    printf "brain: %s and %s use different indent units, and a moved entry holds fenced code (line %d) — converting would change the code's indentation; not rotating\n", rel, archrel, i > "/dev/stderr"
+    exit 2
+  }
   # The marker goes before the section's first bullet: after the heading and its own continuation
   # lines (collapsed::, id::), which belong to the heading block and must stay with it.
   m = 0

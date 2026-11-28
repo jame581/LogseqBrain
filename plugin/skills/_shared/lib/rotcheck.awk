@@ -165,6 +165,7 @@ END {
     if (aminind >= 0) depth_ok(A1[ins + 1], indent_w(atop) / indent_w(AU))
     if (ins != hend) fail("the insertion line " ins " is not the end of ## Archived Session Log (" hend ")")
     for (i = 1; i <= ins; i++) if ((A1[i] "") != (A0[i] "")) fail("archive line " i " changed")
+    if (PU != AU) for (i = s; i <= e; i++) if (FENCE[i]) fail("moved line " i " is fenced code, and its indentation would be converted")
     for (i = s; i <= e; i++) { moved_ok(A1[ins + i - s + 1], L[i], i); d2 += length(A1[ins + i - s + 1]) + 1 }
     for (i = ins + 1; i <= NA0; i++) if ((A1[i + M] "") != (A0[i] "")) fail("archive line " i " changed")
     if (NA1 != NA0 + M) fail("the archive has " NA1 " lines, expected " NA0 + M)
