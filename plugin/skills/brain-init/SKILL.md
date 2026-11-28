@@ -117,5 +117,6 @@ Always use `yyyy-MM-dd` format for dates (e.g., `2026-04-12`). This matches Logs
 
 ## Important Notes
 
+- With `:property-pages/enabled? true` (Logseq's default) every property key becomes a page. Mention that brain-doctor can offer turning it off; never edit `logseq/config.edn` during init without the user's yes.
 - See `CLAUDE.md` "Logseq format invariants" for namespace separators, bullet format, properties, link syntax, and date format.
 - When creating the `journals/` directory, use Bash (`mkdir -p`) or the Write tool to ensure it exists — do not skip this step.
