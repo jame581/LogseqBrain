@@ -28,12 +28,6 @@ copilot plugin marketplace add jame581/skillsmith
 copilot plugin install logseq-brain@skillsmith
 ```
 
-### Gemini CLI
-
-```
-gemini extensions install https://github.com/jame581/LogseqBrain
-```
-
 ### Cowork (Desktop App)
 
 1. Create a new Logseq graph called "ClaudeBrain" (or any name you prefer).

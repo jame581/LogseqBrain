@@ -8,7 +8,7 @@ A Claude Code plugin (`logseq-brain`) that gives Claude persistent memory via a 
 
 **Target: Logseq OG (the markdown version) only.** Logseq split in 2026 — OG moved to <https://github.com/logseq/og> and is in maintenance mode (security and Electron upgrades, no new features), while the DB/SQLite version continues at the original repo. There is no API or CLI for file graphs (`@logseq/cli` serves DB graphs only), so all leverage here is file layout, property discipline, and the helper's own awk search. Do not propose DB-version features.
 
-The plugin is distributed via the [skillsmith](https://github.com/jame581/skillsmith) marketplace, the Gemini extension URL, and (for Cowork) a locally-built `logseq-brain.plugin` zip. The `.plugin` archive is a **build artifact** — gitignored (`*.plugin`), not checked in. Edit files under `plugin/`, never inside an archive. Rebuild it from committed content after every release — `git archive --format=zip -o logseq-brain.plugin HEAD:plugin` — nothing else keeps it current, and a stale one silently ships old skills to Cowork.
+The plugin is distributed via the [skillsmith](https://github.com/jame581/skillsmith) marketplace and (for Cowork) a locally-built `logseq-brain.plugin` zip. The `.plugin` archive is a **build artifact** — gitignored (`*.plugin`), not checked in. Edit files under `plugin/`, never inside an archive. Rebuild it from committed content after every release — `git archive --format=zip -o logseq-brain.plugin HEAD:plugin` — nothing else keeps it current, and a stale one silently ships old skills to Cowork.
 
 ## Architecture
 

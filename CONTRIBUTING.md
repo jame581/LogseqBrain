@@ -31,7 +31,7 @@ CLAUDE.md               # Guidance for agents working in this repo
 
 - **Bug reports** — use the issue template, include affected skill, AI platform, and Logseq version.
 - **Skill improvements** — tighten `description` triggers, clarify steps, fix fuzzy matching / Logseq format edge cases.
-- **Documentation** — README, ROADMAP, cross-platform install notes (Copilot CLI, Gemini CLI).
+- **Documentation** — README, ROADMAP, cross-platform install notes (Copilot CLI, Cowork).
 - **New skills** — only if they fit the save/load cycle and don't duplicate existing behavior. Discuss in an issue first.
 
 ## Editing a skill
