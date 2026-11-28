@@ -15,6 +15,18 @@ NL='
 
 die() { printf 'brain: %s\n' "$1" >&2; exit "${2:-2}"; }
 
+# num_arg NAME VALUE — an option value must be digits only (no sign, no blanks); exit 2 otherwise.
+num_arg() {
+  case $2 in ''|*[!0-9]*) die "$1 needs a non-negative integer: $2" ;; esac
+}
+
+# list_md — graph-relative pages/*.md then journals/*.md, each sorted; run from the graph root.
+# Two finds, not a glob: no argument-list limit on a large graph, and pages come before journals.
+list_md() {
+  find pages -type f -name '*.md' ! -path '*/*/*' 2>/dev/null | sort
+  find journals -type f -name '*.md' ! -path '*/*/*' 2>/dev/null | sort
+}
+
 usage() {
   cat <<'EOF'
 usage: brain <command> [args] [--graph DIR]
@@ -150,6 +162,10 @@ init_run() {
   # RUN_DIR is set only once it exists, so the cleanup trap never touches a dir we never made.
   [ -n "$STATE_DIR" ] || die "cannot create state dir $_first"
   RUN_DIR="$STATE_DIR/run.$$"
+  # Sweep run dirs a killed run left behind. rollback.* stays: a failure may have told the user to
+  # recover a page from one.
+  find "$STATE_DIR"/. ! -name . -prune -name 'run.*' ! -name "run.$$" -mtime +0 -exec rm -rf {} + 2>/dev/null
+  return 0
 }
 
 # graph_lock — serialize the helper's own writers on this graph (two sessions saving or loading at
@@ -214,6 +230,11 @@ resolve_page() {
       | head -n 5 | sed 's/^/  did you mean: /' >&2
     exit 2
   fi
+  # On a case-insensitive filesystem [ -f ] accepts any spelling: use the one on disk (an exact
+  # match wins where both spellings exist).
+  _disk=$(ls "$GRAPH/${_rel%/*}" 2>/dev/null | awk -v w="${_rel##*/}" \
+    '$0 == w { e = $0 } tolower($0) == tolower(w) && c == "" { c = $0 } END { print (e != "" ? e : c) }')
+  [ -n "$_disk" ] && _rel="${_rel%/*}/$_disk"
   PAGE_REL=$_rel
   PAGE_NAME=$(basename "$_rel" .md | sed 's#___#/#g')
 }
@@ -265,8 +286,8 @@ cmd_read_tail() {
   _n=3
   while [ $# -gt 0 ]; do
     case $1 in
-      --max)     [ $# -ge 2 ] || die "--max needs a number"; _max=$2; shift 2 ;;
-      --entries) [ $# -ge 2 ] || die "--entries needs a number"; _n=$2; shift 2 ;;
+      --max)     [ $# -ge 2 ] || die "--max needs a number"; num_arg --max "$2"; _max=$2; shift 2 ;;
+      --entries) [ $# -ge 2 ] || die "--entries needs a number"; num_arg --entries "$2"; _n=$2; shift 2 ;;
       *) die "unknown option: $1" ;;
     esac
   done
@@ -404,7 +425,9 @@ cmd_digest_apply() {
 graph_lists() {
   PAGES_LST="$RUN_DIR/pages.lst"; PROPS_LST="$RUN_DIR/props.lst"
   ls "$GRAPH/pages" 2>/dev/null | sed -n 's#\.md$##p' | sed 's#___#/#g' | tr 'A-Z' 'a-z' > "$PAGES_LST"
-  (cd "$GRAPH" && grep -h -E '^[[:space:]]*(- )?[A-Za-z0-9_][A-Za-z0-9_.-]*:: ' pages/*.md journals/*.md 2>/dev/null) \
+  (cd "$GRAPH" && list_md | while IFS= read -r _gf; do
+     grep -h -E '^[[:space:]]*(- )?[A-Za-z0-9_][A-Za-z0-9_.-]*:: ' "$_gf" 2>/dev/null
+   done) \
     | sed -E 's/^[[:space:]]*(- )?([A-Za-z0-9_][A-Za-z0-9_.-]*)::.*/\2/' | tr 'A-Z' 'a-z' | sort | uniq -c > "$PROPS_LST"
 }
 
@@ -485,8 +508,8 @@ cmd_lint() {
   graph_lists
   _list="$RUN_DIR/lint.lst"; _out="$RUN_DIR/lint.out"
   if [ $# -eq 0 ] || [ "$1" = --all ]; then
-    # Two ls calls, not one: a single `ls pages/*.md journals/*.md` sorts journals/ before pages/.
-    (cd "$GRAPH" && { ls pages/*.md 2>/dev/null; ls journals/*.md 2>/dev/null; }) > "$_list"
+    # list_md lists pages/ before journals/ (one `ls pages/*.md journals/*.md` would sort journals/ first).
+    (cd "$GRAPH" && list_md) > "$_list"
   else
     : > "$_list"
     for _a in "$@"; do
@@ -521,7 +544,7 @@ cmd_search() {
     case $1 in
       --page)    [ $# -ge 2 ] || die "--page needs a page";     _pg=$2;  shift 2 ;;
       --section) [ $# -ge 2 ] || die "--section needs a name";  _sec=$2; shift 2 ;;
-      --context) [ $# -ge 2 ] || die "--context needs a number"; _ctx=$2; shift 2 ;;
+      --context) [ $# -ge 2 ] || die "--context needs a number"; num_arg --context "$2"; _ctx=$2; shift 2 ;;
       *) die "unknown option: $1" ;;
     esac
   done
@@ -530,7 +553,7 @@ cmd_search() {
   if [ -n "$_pg" ]; then
     resolve_page "$_pg"; printf '%s\n' "$PAGE_REL" > "$_list"; _scope="$PAGE_REL${_sec:+ ## $_sec}"
   else
-    (cd "$GRAPH" && { ls pages/*.md 2>/dev/null; ls journals/*.md 2>/dev/null; }) > "$_list"; _scope="pages/, journals/"
+    (cd "$GRAPH" && list_md) > "$_list"; _scope="pages/, journals/"
   fi
   if [ -n "$_ctx" ]; then
     while IFS= read -r _f || [ -n "$_f" ]; do printf '%s\t%s\n' "$_f" "$(nonl "$GRAPH/$_f")"; done < "$_list" > "$_list.n" && mv "$_list.n" "$_list"
@@ -934,7 +957,7 @@ manifest_fresh() {
 
 cmd_status() {
   _list="$RUN_DIR/status.lst"
-  (cd "$GRAPH" && ls pages/Projects___*.md pages/Tasks___*.md 2>/dev/null) | grep -v '___SessionArchive\.md$' > "$_list"
+  (cd "$GRAPH" && list_md) | grep -E '^pages/(Projects|Tasks)___' | grep -v '___SessionArchive\.md$' > "$_list"
   (cd "$GRAPH" && run_awk status -v listfile="$_list" -v today="$TODAY")
   _rc=$?
   [ "$_rc" = 0 ] || die "status failed (awk exit $_rc)"
