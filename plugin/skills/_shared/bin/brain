@@ -23,8 +23,9 @@ num_arg() {
 # list_md — graph-relative pages/*.md then journals/*.md, each sorted; run from the graph root.
 # Two finds, not a glob: no argument-list limit on a large graph, and pages come before journals.
 list_md() {
-  find pages -type f -name '*.md' ! -path '*/*/*' 2>/dev/null | sort
-  find journals -type f -name '*.md' ! -path '*/*/*' 2>/dev/null | sort
+  # -H follows a symlinked pages/ (the start dir); ! -type d keeps symlinked page files.
+  find -H pages -name '*.md' ! -type d ! -path '*/*/*' 2>/dev/null | sort
+  find -H journals -name '*.md' ! -type d ! -path '*/*/*' 2>/dev/null | sort
 }
 
 usage() {
@@ -248,7 +249,7 @@ is_task_id() {
   return 1
 }
 
-PAGE_REL=; PAGE_NAME=; RESOLVE_SOFT=
+PAGE_REL=; PAGE_NAME=; RESOLVE_SOFT=; BASELINE_DIR=
 resolve_page() {
   _p=$1; PAGE_REL=; PAGE_NAME=
   case $_p in
@@ -263,7 +264,8 @@ resolve_page() {
       */*|*.md) ;;
       *) is_task_id "$_p" || TASK_ID=$_p
          for _pre in Projects___ Tasks___; do
-           for _try in $TASK_ID $_p; do
+           for _try in "$TASK_ID" "$_p"; do
+             [ -n "$_try" ] || continue
              if [ -f "$GRAPH/pages/$_pre$_try.md" ] && { [ "$_pre" = Tasks___ ] || [ "$_try" = "$_p" ]; }; then
                _rel="pages/$_pre$_try.md"; break 2
              fi
@@ -305,7 +307,7 @@ cmd_info() {
 # save_baseline REL — snapshot a graph file (empty if it does not exist yet) for `brain check`.
 save_baseline() {
   guard_rel "$1"
-  _sd="$STATE_DIR/base"
+  _sd=${BASELINE_DIR:-$STATE_DIR/base}
   _slug=$(printf '%s' "$1" | sed 's#/#%#g')
   if [ -f "$GRAPH/$1" ]; then cp "$GRAPH/$1" "$_sd/$_slug"; else : > "$_sd/$_slug"; fi
   date +%s > "$_sd/$_slug.ts"
@@ -681,8 +683,8 @@ cmd_search() {
 
 # links_name NAME — a bare task ID becomes Tasks/<ID> (upper-cased); any other name is used as given.
 links_name() {
-  if printf '%s' "$1" | grep -Eq '^[A-Za-z][A-Za-z0-9]*-[0-9]+$'; then
-    printf 'Tasks/%s\n' "$(printf '%s' "$1" | tr 'a-z' 'A-Z')"
+  if is_task_id "$1"; then
+    printf 'Tasks/%s\n' "$TASK_ID"
   else
     printf '%s\n' "$1"
   fi
@@ -751,6 +753,9 @@ meta_get() { sed -n "s/^$1=//p" "$2"; }
 cmd_rotate_apply() {
   graph_lock      # held from the checksums through the Remap
   _ra_f="$GRAPH/$PAGE_REL"; _ra_arel="${PAGE_REL%.md}___SessionArchive.md"; _ra_af="$GRAPH/$_ra_arel"
+  # Refuse before anything moves: a second Map line would fail the Remap after the entries are gone.
+  _ra_maps=$(awk '/^- ## / { d = ($0 == "- ## Digest"); next } d && /^[ \t]*- Map:/ { n++ } END { print n + 0 }' "$_ra_f")
+  [ "$_ra_maps" -le 1 ] || die "$PAGE_REL has $_ra_maps Map lines — run brain-doctor first"
   _ra_sum=$(cksum < "$_ra_f")
   if [ -f "$_ra_af" ]; then _ra_asum=$(cksum < "$_ra_af"); _ra_ain=$_ra_af; _ra_anl=$(nonl "$_ra_af")
   else _ra_asum=absent; _ra_ain=; _ra_anl=0; fi
@@ -787,8 +792,11 @@ cmd_rotate_apply() {
   _ra_d1=$(printf '%s\n' "$_ra_ck" | sed -n 's/^d1=//p'); _ra_d2=$(printf '%s\n' "$_ra_ck" | sed -n 's/^d2=//p')
   # Baselines of both files as they are now, so the check below reports what the move added. This
   # resets the page's save-begin baseline: rotate runs after save-finish (rotation.md), never inside a save.
-  save_baseline "$PAGE_REL"; save_baseline "$_ra_arel"
+  # Staged in RUN_DIR and installed only once the move has committed: a refusal leaves them intact.
+  _ra_bd="$RUN_DIR/base"; mkdir -p "$_ra_bd"
+  BASELINE_DIR=$_ra_bd; save_baseline "$PAGE_REL"; save_baseline "$_ra_arel"; BASELINE_DIR=
   commit_pair "$PAGE_REL" "$_ra_op" "$_ra_sum" "$_ra_d1" "$_ra_arel" "$_ra_oa" "$_ra_asum" "$_ra_d2"
+  cp "$_ra_bd"/* "$STATE_DIR/base/"
   cat "$_ra_out"
   archive_of
   _ra_rep="$RUN_DIR/rotate.report"

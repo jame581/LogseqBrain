@@ -11,7 +11,7 @@ BEGIN {
   if (p > 0) { key = substr(q, 1, p - 1); want = tolower(substr(q, p + 2)); sub(/^[ \t]+/, "", want); sub(/[ \t]+$/, "", want) }
   else { key = q; want = "" }
   lkey = tolower(key); kl = length(lkey) + 2
-  N = 0; NFILES = 0; HN = 0; HB = 0
+  N = 0; NFILES = 0; NH = 0; HN = 0; HB = 0
   while ((getline f < listfile) > 0) {
     nh = 0; inf = 0
     while ((getline ln < f) > 0) {

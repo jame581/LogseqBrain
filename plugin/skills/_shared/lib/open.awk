@@ -24,7 +24,7 @@ END {
   oc = ("open-checked" in PROP) ? PROP["open-checked"] : ""
   sub(/^[ \t]+/, "", oc); sub(/[ \t\r]+$/, "", oc)
   if (oc == "") print "open-checked: never · ask"
-  else if (days(oc) < 0) print "open-checked: invalid (" oc ") · ask"
+  else if (days(oc) < 0 || days(oc) > days(today)) print "open-checked: invalid (" oc ") · ask"
   else {
     a = days(today) - days(oc)
     print "open-checked: " oc " (" dd(a) ")" ((a > 30) ? " · ask" : "")

@@ -66,6 +66,7 @@ next:: <one line>
 digest-updated:: <today>
 - ## Digest
   - <Identity: what the task is, one line>
+  - Now: just created; no work logged yet.
   - Map: pending
 - ## Summary
   - <what the task is and why, from the tracker or the session>
