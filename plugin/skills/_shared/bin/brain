@@ -488,12 +488,18 @@ commit_pair() {
   # copies not yet in PAIR, so the cleanup trap removes them if a signal lands while they are staged.
   # A file enters PAIR only just before its own write: a page never written is never rewritten.
   _rb1="$STATE_DIR/rollback.$$.1"; _rb2=absent
+  # test-only: a sync rewrites the page between the checksum above and its rollback copy.
+  [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_MUTATE_BEFORE_ROLLBACK:-}" ] && printf ' ' >> "$GRAPH/$1"
   PAIR_RB1=$_rb1
   cp "$GRAPH/$1" "$_rb1" || { rm -f "$2" "$6"; die "cannot stage a rollback copy of $1 — refusing to write"; }
   if [ -f "$GRAPH/$5" ]; then
     _rb2="$STATE_DIR/rollback.$$.2"; PAIR_RB2=$_rb2
     cp "$GRAPH/$5" "$_rb2" || { rm -f "$2" "$6"; die "cannot stage a rollback copy of $5 — refusing to write"; }
   fi
+  # Each copy must be the content the run verified: a newer one would be overwritten by the move, and
+  # its only copy deleted on success. The cleanup trap removes the staged copies.
+  if [ "$(cksum < "$_rb1")" != "$3" ]; then rm -f "$2" "$6"; die "$1 changed during rotation — rerun; nothing written"; fi
+  if [ "$_rb2" != absent ] && [ "$(cksum < "$_rb2")" != "$7" ]; then rm -f "$2" "$6"; die "$5 changed during rotation — rerun; nothing written"; fi
   PAIR="$5$TAB$_rb2"; PAIR_RB2=
   cat "$6" > "$GRAPH/$5"; _wrc=$?
   if [ "$_wrc" = 0 ]; then
