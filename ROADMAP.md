@@ -124,7 +124,7 @@
 
 - **Maintainer graph cleanup** — fix what `brain lint --all` reports, re-index in Logseq, backfill digests.
 - **Hygiene at a glance** (deferred from the v0.8.0 hygiene spec) — a one-line health figure in brain-status, and scheduled scans instead of on-demand only.
-- **Rotation, widened** (deferred from the v0.10.0 spec) — rotation for task pages, and rotation that runs without a prompt once the thresholds are crossed.
+- **Rotation, widened** (deferred from the v0.10.0 spec) — rotation that runs without a prompt once the thresholds are crossed.
 - **Unbounded sections as child pages** (deferred from the v0.10.0 spec) — a section that only grows (Session Log, Active Tasks) moves to its own namespaced page, so the parent stays small.
 - **Retro-mining decisions** (deferred from the v0.9.0 spec) — decision detection is forward-only; mining old Session Logs for decisions that were never recorded is still open.
 - **Block refs for decisions.** Write a cross-project decision once with `id:: <uuid>` and reference it as `((uuid))` from `pages/Decisions.md`, ending the physical duplication between the project page and the decision log.
