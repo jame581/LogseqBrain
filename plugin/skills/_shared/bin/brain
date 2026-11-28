@@ -37,6 +37,7 @@ usage: brain <command> [args] [--graph DIR]
   tail <page> <section> [--entries N] [--max BYTES]
   digest <page> [--apply]               digest + checks; --apply rewrites only the Map line
   search <term> [--page P] [--section S] [--context N]
+  links <page> [--context N] [--max B]  backlinks and mentions of a page, count first
   journal <page> [--date yyyy-MM-dd]    that page's mentions in a journal, shrunk to ~2 KB
   check <file…>                         lint lines added since each file's baseline
   lint [--all | <file…>]                every rule over whole files
@@ -571,6 +572,42 @@ cmd_search() {
   [ "$_rc" = 0 ] || die "search failed (awk exit $_rc)"
 }
 
+# links_name NAME — a bare task ID becomes Tasks/<ID> (upper-cased); any other name is used as given.
+links_name() {
+  if printf '%s' "$1" | grep -Eq '^[A-Za-z][A-Za-z0-9]*-[0-9]+$'; then
+    printf 'Tasks/%s\n' "$(printf '%s' "$1" | tr 'a-z' 'A-Z')"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+# links_run NAME [awk -v args…] — the links.awk run over pages/ and journals/ (the page need not exist).
+links_run() {
+  _ln=$(links_name "$1"); shift
+  [ -n "$_ln" ] || die "usage: brain links <page> [--context N] [--max BYTES]"
+  _list="$RUN_DIR/links.lst"
+  (cd "$GRAPH" && list_md) > "$_list"
+  (cd "$GRAPH" && BRAIN_PAGE=$_ln run_awk links -v listfile="$_list" -v scope="pages/, journals/" "$@")
+  _rc=$?
+  [ "$_rc" = 0 ] || die "links failed (awk exit $_rc)"
+}
+
+# links_summary NAME — "links: N in M files (newest <file>)" (Task 6's load line); needs init_run.
+links_summary() { links_run "$1" -v summary=1; }
+
+cmd_links() {
+  [ $# -ge 1 ] || die "usage: brain links <page> [--context N] [--max BYTES]"
+  _pg=$1; shift; _ctx=; _max=8192
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --context) [ $# -ge 2 ] || die "--context needs a number"; num_arg --context "$2"; _ctx=$2; shift 2 ;;
+      --max)     [ $# -ge 2 ] || die "--max needs a number";     num_arg --max "$2";     _max=$2; shift 2 ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  links_run "$_pg" -v ctx="$_ctx" -v max="$_max"
+}
+
 cmd_journal() {
   [ $# -ge 1 ] || die "usage: brain journal <page> [--date yyyy-MM-dd]"
   resolve_page "$1"; shift
@@ -1004,6 +1041,7 @@ case $cmd in
   lint)              resolve_graph; init_run; cmd_lint "$@" ;;
   check)             resolve_graph; init_run; cmd_check "$@" ;;
   search)            resolve_graph; init_run; cmd_search "$@" ;;
+  links)             resolve_graph; init_run; cmd_links "$@" ;;
   journal)           resolve_graph; init_run; cmd_journal "$@" ;;
   activity)          resolve_graph; init_run; cmd_activity "$@" ;;
   status)            resolve_graph; init_run; cmd_status ;;

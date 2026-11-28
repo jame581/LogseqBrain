@@ -95,6 +95,28 @@ function scan_props(   i, t, k) {
   }
 }
 
+function blank(n,   s) { s = ""; while (n-- > 0) s = s " "; return s }
+
+# Blank inline code: a run of k backticks through the next run of exactly k backticks.
+function mask_code(s,   out, i, j, k, r, n, found) {
+  out = ""; i = 1; n = length(s)
+  while (i <= n) {
+    if (substr(s, i, 1) != "`") { out = out substr(s, i, 1); i++; continue }
+    k = 0; while (i + k <= n && substr(s, i + k, 1) == "`") k++
+    j = i + k; found = 0
+    while (j <= n) {
+      if (substr(s, j, 1) == "`") {
+        r = 0; while (j + r <= n && substr(s, j + r, 1) == "`") r++
+        if (r == k) { found = 1; break }
+        j += r
+      } else j++
+    }
+    if (found) { out = out blank(j + k - i); i = j + k }
+    else { out = out substr(s, i, k); i += k }
+  }
+  return out
+}
+
 function fig(b) { return (b >= 1024) ? int(b / 1024) " KB" : b " B" }
 
 # Human-readable size for coverage lines (not Map figures): "N B" under 1 KiB, else "X.Y KB".

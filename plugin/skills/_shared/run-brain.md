@@ -38,6 +38,7 @@ The script resolves the graph itself: `--graph DIR`, then `LOGSEQ_BRAIN_PATH`, t
 | `read <page> '<section>' [--max B]` | A whole section, if it is under the cap (default 8 KB). `'X'`, `'## X'` and `'- ## X'` name the same section. |
 | `tail <page> '<section>' [--entries N] [--max B]` | The newest dated entries, byte-bounded, never zero |
 | `search '<term>' [--page P] [--section S] [--context N]` | Counts first. Hits only when there are ≤ 20 and they fit in 4 KB; context windows only up to 8 KB. Never searches `logseq/`. |
+| `links <page> [--context N] [--max B]` | Backlinks (`[[page]]`, `#[[page]]`; a bare task ID means `Tasks/<ID>`) and plain mentions, counts first, newest journal first. Hit lines only when there are ≤ 20 and they fit in 4 KB; context windows only up to `--max` (default 8 KB). The page need not exist. |
 | `check <file…>` | After writing: lint only what was added since the baseline, with a `fix <rule>:` hint per rule that fired |
 | `lint [--all \| files…]` | Every rule over whole files (brain-doctor) |
 | `status` | One TSV row per project and task page (brain-status) |
