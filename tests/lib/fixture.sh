@@ -97,3 +97,14 @@ cap_page() {
   pad_line '  - 2026-09-01: a' 1100
   printf '%s\n' '- ## Decisions' '  - _Project-specific decisions._'
 }
+
+# sessionlog_page N W — print a project page whose ## Session Log holds N dated entries (2026-07-01,
+# 2026-07-02, …; N <= 31) of exactly W bytes each, one 2-space-indented bullet per entry.
+sessionlog_page() {
+  printf '%s\n' 'type:: project' 'status:: active' '- ## Overview' '  - o' '- ## Session Log'
+  _n=1
+  while [ "$_n" -le "$1" ]; do
+    pad_line "$(printf '  - 2026-07-%02d: entry' "$_n")" "$2"
+    _n=$((_n + 1))
+  done
+}

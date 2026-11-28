@@ -39,6 +39,7 @@ usage: brain <command> [args] [--graph DIR]
   search <term> [--page P] [--section S] [--context N]
   links <page> [--context N] [--max B]  backlinks and mentions of a page, count first
   where <key>[::<value>] [--page P]     property lines (key:: value) across the graph, count first
+  rotate <page> [--apply]               plan moving old Session Log entries to <page>/SessionArchive
   journal <page> [--date yyyy-MM-dd]    that page's mentions in a journal, shrunk to ~2 KB
   check <file…>                         lint lines added since each file's baseline
   lint [--all | <file…>]                every rule over whole files
@@ -629,6 +630,30 @@ cmd_links() {
   links_run "$_pg" -v ctx="$_ctx" -v max="$_max"
 }
 
+# cmd_rotate PAGE [--apply] — the plan for moving the oldest Session Log entries to PAGE/SessionArchive.
+cmd_rotate() {
+  [ $# -ge 1 ] || die "usage: brain rotate <page> [--apply]"
+  _ro_pg=$1; shift; _ro_apply=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --apply) _ro_apply=1; shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  resolve_page "$_ro_pg"
+  case $PAGE_REL in
+    *___SessionArchive.md) die "cannot rotate an archive page: $PAGE_NAME" ;;
+    pages/Projects___*|pages/Tasks___*) ;;
+    *) die "rotate works on only Projects/ and Tasks/ pages: $PAGE_NAME" ;;
+  esac
+  [ -z "$_ro_apply" ] || die "rotate --apply is not implemented yet"
+  _ro_f="$GRAPH/$PAGE_REL"
+  run_awk rotate -v rel="$PAGE_REL" -v name="$PAGE_NAME" -v nonl="$(nonl "$_ro_f")" -v mode=plan \
+    -v keepmin=5 -v target=16384 -v trigger=32768 "$_ro_f"
+  _ro_rc=$?
+  [ "$_ro_rc" = 0 ] || exit "$_ro_rc"
+}
+
 cmd_where() {
   [ $# -ge 1 ] || die "usage: brain where <key>[::<value>] [--page P]"
   _wh_q=$1; shift; _wh_pg=
@@ -1101,6 +1126,7 @@ case $cmd in
   search)            resolve_graph; init_run; cmd_search "$@" ;;
   links)             resolve_graph; init_run; cmd_links "$@" ;;
   where)             resolve_graph; init_run; cmd_where "$@" ;;
+  rotate)            resolve_graph; init_run; cmd_rotate "$@" ;;
   journal)           resolve_graph; init_run; cmd_journal "$@" ;;
   activity)          resolve_graph; init_run; cmd_activity "$@" ;;
   status)            resolve_graph; init_run; cmd_status ;;

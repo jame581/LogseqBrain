@@ -1,0 +1,3 @@
+printf '%s\n' '  - Older entries: [[Projects/R/SessionArchive]]' '  - undated note' > "$G/ins.tmp"
+sessionlog_page 20 2048 | awk -v f="$G/ins.tmp" '{ print } /^- ## Session Log/ { while ((getline l < f) > 0) print l }' > pages/Projects___R.md
+rm "$G/ins.tmp"
