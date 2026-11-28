@@ -136,7 +136,7 @@ Each rule has: its **id** (the `## ` heading slug, used by both consumers; never
 - **enforced-at:** compose, scan
 - **auto-fixable:** report
 - **detection:** `brain lint` → `unknown-property-key`: a `key::` that is not in the vocabulary (`skills/_shared/properties.md`, read from `lib/properties.txt`), on any line; a listed synonym adds `→ use <canonical>::`. `brain check` fires it for added lines only. With `:property-pages/enabled? true`, every key becomes a page.
-- **remediation:** report. Name the canonical key when the finding gives one (`→ use rationale::`), else suggest a key from `properties.md` or plain prose. Many findings: brain-doctor offers `:property-pages/enabled? false` as a consented Edit of `logseq/config.edn`.
+- **remediation:** report. Name the canonical key when the finding gives one (`→ use rationale::`), else suggest a key from `properties.md` or plain prose. More than 5 findings: brain-doctor offers `:property-pages/enabled? false` as a consented Edit of `logseq/config.edn`.
 
 ## `missing-digest`
 - **severity:** data-quality

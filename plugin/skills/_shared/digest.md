@@ -83,7 +83,7 @@ For a write that changed the page's *bytes* but not what it *means*: a rotation,
 
 Refresh would rewrite prose from no session knowledge, and Rebuild would pay to re-read a page whose meaning did not change, so a byte-moving write is always a Remap.
 
-**Triggers:** `skills/brain-save/references/rotation.md` step 6, after a confirmed rotation (on the project page; archive pages carry no digest, see Scope); `brain-doctor`'s repair verify step, for every page whose bytes changed during a fix.
+**Triggers:** `brain rotate --apply` (`skills/brain-save/references/rotation.md` § Commands) remaps the page itself, so no manual step (archive pages carry no digest, see Scope); `brain-doctor`'s repair verify step, for every page whose bytes changed during a fix.
 
 ### Rebuild from source (expensive, corrective)
 

@@ -4,7 +4,7 @@ Keeps hot project and task pages lean. Suggestion-only: brain-save proposes, the
 
 ## Trigger
 
-The `Session Log` row of the section table `brain save-begin` printed (brain-save step 2) is over **32768 B**. Don't call `sections` or `save-begin` again for a fresh figure: that resets the baselines `save-finish` checks against. Suggest: "The Session Log is <size>. Move the oldest entries to `[[Projects/<Name>/SessionArchive]]`?" Act on a yes only.
+The `Session Log` row of the section table `brain save-begin` printed (brain-save step 2) is over **32768 B**. Don't call `sections` or `save-begin` again for a fresh figure: that resets the baselines `save-finish` checks against. An explicit request skips this trigger. Suggest: "The Session Log is <size>. Move the oldest entries to `[[<Page>/SessionArchive]]`?" Act on a yes only.
 
 ## Cut rule
 
@@ -12,10 +12,10 @@ The helper chooses: it moves the oldest whole dated entries (a date bullet and a
 
 ## Commands
 
-Run after `brain save-finish`, which resets the page's baselines.
+Run after `brain save-finish`: `rotate --apply` resets the page's baselines.
 
 1. `brain rotate <page>`: dry run. Show its `plan:` line.
-2. `brain rotate <page> --apply`: moves the entries verbatim, creates or updates the archive, adds the `Older entries:` marker once, remaps the Map and checks both files. On exit 2 it wrote nothing: report the reason (a mis-nested or non-bullet `## Session Log`, an archive without `## Archived Session Log`, a depth mismatch, or a rerun after an interrupted rotation) and leave it for brain-doctor.
+2. `brain rotate <page> --apply`: moves the entries verbatim, creates or updates the archive, adds the `Older entries:` marker once, remaps the Map and checks both files. On exit 2 it wrote nothing: report the reason (a non-bullet `## Session Log` heading, a depth mismatch with the archive, an archive without `## Archived Session Log`, a rerun after an interrupted rotation, or the page changed meanwhile) and stop.
 
 Never edit an entry while archiving it. A finding on a moved line is content the rotation carried over: report it and leave it for brain-doctor.
 

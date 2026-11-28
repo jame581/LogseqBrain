@@ -62,8 +62,8 @@ If the trigger is ambiguous, run Report first and offer to fix.
    - **`stale-map` / `map-label`:** `brain digest <page> --apply` per page.
    - **Needs-your-call findings:** walk them with the user and apply only what they approve. Never auto-write `broken-link`, `duplicate-entry` or `structural-integrity` changes.
    - **`unknown-property-key`:** when the finding names a synonym (`→ use rationale::`), offer to rename the key to it; otherwise suggest a key from `skills/_shared/properties.md` or plain prose.
-   - **Missing task pages:** rank the `broken-link` targets `Tasks/<ID>` by `brain links Tasks/<ID>` count and offer stubs for the top 10, each created only on a yes per `skills/_shared/task-pages.md`.
-   - **Property pages:** when `unknown-property-key` findings are many, offer `:property-pages/enabled? false` in `logseq/config.edn` (this stops every key becoming a page). Only with the user's consent, as a model Edit after the backup; the helper never writes `config.edn`. Logseq must be closed, and a re-index removes the pages already made.
+   - **Missing task pages:** in the Report, rank only the `Tasks/<ID>` targets of `broken-link` findings by `brain links Tasks/<ID>` count (at most 10 `links` calls), and offer stubs for those, each created only on a yes per `skills/_shared/task-pages.md`.
+   - **Property pages:** when there are more than 5 `unknown-property-key` findings, offer `:property-pages/enabled? false` in `logseq/config.edn` (this stops every key becoming a page). Only with the user's consent, as a model Edit after the backup; the helper never writes `config.edn`. Logseq must be closed, and a re-index removes the pages already made.
 
 6. **Verify.**
    - `brain lint <every file you changed>`: expect zero for the fixed classes.
