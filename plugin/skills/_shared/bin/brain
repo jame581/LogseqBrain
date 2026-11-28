@@ -226,8 +226,9 @@ resolve_page() {
   _p=$1; PAGE_REL=; PAGE_NAME=
   case $_p in
     *.md) _rel=$(rel_of "$_p"); guard_rel "$_rel" ;;
-    Tasks/*) if is_task_id "$_p"; then _rel="pages/Tasks___$TASK_ID.md"
-             else _rel="pages/$(printf '%s' "$_p" | sed 's#/#___#g').md"; fi ;;
+    Tasks/*) _rel="pages/$(printf '%s' "$_p" | sed 's#/#___#g').md"
+             # upper-cased spelling first, then as typed (an existing mixed-case page stays reachable)
+             if is_task_id "$_p" && [ -f "$GRAPH/pages/Tasks___$TASK_ID.md" ]; then _rel="pages/Tasks___$TASK_ID.md"; fi ;;
     *)    _rel="pages/$(printf '%s' "$_p" | sed 's#/#___#g').md" ;;
   esac
   if [ ! -f "$GRAPH/$_rel" ]; then
@@ -235,8 +236,11 @@ resolve_page() {
       */*|*.md) ;;
       *) is_task_id "$_p" || TASK_ID=$_p
          for _pre in Projects___ Tasks___; do
-           _try=$_p; [ "$_pre" = Tasks___ ] && _try=$TASK_ID
-           if [ -f "$GRAPH/pages/$_pre$_try.md" ]; then _rel="pages/$_pre$_try.md"; break; fi
+           for _try in $TASK_ID $_p; do
+             if [ -f "$GRAPH/pages/$_pre$_try.md" ] && { [ "$_pre" = Tasks___ ] || [ "$_try" = "$_p" ]; }; then
+               _rel="pages/$_pre$_try.md"; break 2
+             fi
+           done
          done ;;
     esac
   fi
