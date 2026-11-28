@@ -85,11 +85,36 @@ function scan_props(   i, t, k) {
   PROP_END = i - 1
   for (i = 1; i <= PROP_END; i++) {
     t = cr(L[i])
+    # A UTF-8 byte-order mark (some Windows editors write one) hides the first key. Stripped from
+    # this matching copy only: L[] and every output keep the page's bytes.
+    if (i == 1) sub(/^\357\273\277/, "", t)
     if (match(t, /^[A-Za-z0-9_][A-Za-z0-9_.-]*:: /)) {
       k = substr(t, 1, RLENGTH - 3)
       PROP[k] = substr(t, RLENGTH + 1); PROPLINE[k] = i
     }
   }
+}
+
+function blank(n,   s) { s = ""; while (n-- > 0) s = s " "; return s }
+
+# Blank inline code: a run of k backticks through the next run of exactly k backticks.
+function mask_code(s,   out, i, j, k, r, n, found) {
+  out = ""; i = 1; n = length(s)
+  while (i <= n) {
+    if (substr(s, i, 1) != "`") { out = out substr(s, i, 1); i++; continue }
+    k = 0; while (i + k <= n && substr(s, i + k, 1) == "`") k++
+    j = i + k; found = 0
+    while (j <= n) {
+      if (substr(s, j, 1) == "`") {
+        r = 0; while (j + r <= n && substr(s, j + r, 1) == "`") r++
+        if (r == k) { found = 1; break }
+        j += r
+      } else j++
+    }
+    if (found) { out = out blank(j + k - i); i = j + k }
+    else { out = out substr(s, i, k); i += k }
+  }
+  return out
 }
 
 function fig(b) { return (b >= 1024) ? int(b / 1024) " KB" : b " B" }

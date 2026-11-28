@@ -14,9 +14,9 @@ Not shipped, and no skill reads this file. The helper implements these detection
 
 - **detection:** `brain lint` → `relative-link`: a markdown link whose target is not a URL, `mailto:`, `file:`, an anchor, a block ref, a `[[page]]` ref or `assets/` (`lint.awk` carries the full exclusion list). For example, `[design](docs/specs/x.md)` makes Logseq create a page named after the target (two live cases on 2026-09-11).
 
-## `new-property-key`
+## `unknown-property-key`
 
-- **detection:** `brain lint` → `new-property-key`: a `key::` used nowhere else in the graph and not one of the plugin's own keys. With `:property-pages/enabled? true`, every key becomes a Logseq page: 80 on the live graph on 2026-09-11, many of them one-offs.
+- **detection:** `brain lint` → `unknown-property-key`: a `key::` not in `lib/properties.txt` (its `key` lines, or a `pre` line's prefix such as `logseq.`) (the `PROPC == 1` used-once test is gone; a key used twice still fires). `vocabfile` unset (the activity path) skips the rule. With `:property-pages/enabled? true`, every key becomes a Logseq page: 80 on the live graph on 2026-09-11, many of them one-offs.
 
 ## `missing-digest`
 
@@ -36,7 +36,7 @@ Not shipped, and no skill reads this file. The helper implements these detection
 
 ## `oversized-digest`
 
-- **detection:** the `## Digest` section exceeds 800 bytes, or any digest property value exceeds 120 **bytes**. `brain digest <page>` prints `over:` lines, and `brain lint` reports `oversized-digest`: the section over 800 bytes, or `focus::` / `next::` / `open::` over 120 bytes (all counted in bytes by the helper).
+- **detection:** the `## Digest` section exceeds 800 bytes, or any digest property value exceeds 120 **bytes**. `brain digest <page>` prints `over:` lines, and `brain lint` reports `oversized-digest`: the section over 800 bytes (measured with the computed Map line in place of the one on disk, so a stale Map neither hides nor fakes an overflow), or `focus::` / `next::` / `open::` over 120 bytes (all counted in bytes by the helper).
 
 ## `broken-link`
 

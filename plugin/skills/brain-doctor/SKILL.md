@@ -40,14 +40,14 @@ If the trigger is ambiguous, run Report first and offer to fix.
 
 2. **Report**, grouped by the catalog's `auto-fixable` field:
    - **Auto-fixable:** `code-in-braces`, `bare-hash-tag`, `unnamespaced-link`, `file-link`, `relative-link`, `malformed-property` (page-top only), and `stale-map` / `map-label`. The digest ones are fixed with `brain digest <page> --apply`.
-   - **Needs your call:** `description-link`, `broken-link`, `new-property-key`, `duplicate-entry`, `structural-integrity`, `jira-markup`, `missing-digest`, `stale-digest`, `oversized-digest`, `nonconvergent-map`, `duplicate-map` — the helper refuses to write on either (see the catalog), so the fix is a human edit, not a bulk pass.
+   - **Needs your call:** `description-link`, `broken-link`, `unknown-property-key`, `duplicate-entry`, `structural-integrity`, `jira-markup`, `missing-digest`, `stale-digest`, `oversized-digest`, `nonconvergent-map`, `duplicate-map` — the helper refuses to write on either (see the catalog), so the fix is a human edit, not a bulk pass.
 
    The headline total counts **every** bucket. Example:
 
    ```
    Brain health: 16 issues across 8 pages
    Auto-fixable (5):   3 bare #tags (incl. C#-parity), 1 {{code}}, 1 stale Map
-   Needs your call (7): 4 links to missing task pages, 2 one-off property keys, 1 unfenced Jira draft
+   Needs your call (7): 4 links to missing task pages, 2 unknown property keys, 1 unfenced Jira draft
    Digests (4):        4 pages with no digest — say "backfill digests"
    ```
 
@@ -61,6 +61,9 @@ If the trigger is ambiguous, run Report first and offer to fix.
    - **Mechanical classes:** Edit each hit per the catalog's remediation. For high-volume classes a single scripted pass is acceptable (this is one-time maintenance, and a backup exists), but it must mask fenced blocks and inline code exactly as the catalog says.
    - **`stale-map` / `map-label`:** `brain digest <page> --apply` per page.
    - **Needs-your-call findings:** walk them with the user and apply only what they approve. Never auto-write `broken-link`, `duplicate-entry` or `structural-integrity` changes.
+   - **`unknown-property-key`:** when the finding names a synonym (`→ use rationale::`), offer to rename the key to it; otherwise suggest a key from `skills/_shared/properties.md` or plain prose.
+   - **Missing task pages:** in the Report, rank only the `Tasks/<ID>` targets of `broken-link` findings by `brain links Tasks/<ID>` count (at most 10 `links` calls), and offer stubs for those, each created only on a yes per `skills/_shared/task-pages.md`.
+   - **Property pages:** when there are more than 5 `unknown-property-key` findings, offer `:property-pages/enabled? false` in `logseq/config.edn` (this stops every key becoming a page). Only with the user's consent, as a model Edit after the backup; the helper never writes `config.edn`. Logseq must be closed, and a re-index removes the pages already made.
 
 6. **Verify.**
    - `brain lint <every file you changed>`: expect zero for the fixed classes.
@@ -85,5 +88,5 @@ Triggered by "backfill digests" or accepted from a `missing-digest` report. The 
 ## Important Notes
 
 - **Report before repair, backup before write, confirm before both.**
-- **A link to a missing page is not always a bug.** Tickets that don't have a page yet are legitimate forward references. Surface them, but leave them unless the user says otherwise.
+- **A link to a missing page is not always a bug.** Tickets that don't have a page yet are legitimate forward references. Surface them and offer stubs, but leave them unless the user says otherwise.
 - **Logseq may be running.** Recommend closing it (or pausing Sync) during a bulk fix.

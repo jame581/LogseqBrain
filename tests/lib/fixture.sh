@@ -70,3 +70,41 @@ sf_only_map() {
   grep -v '^  - Map: ' "$1" > "$RUN/only.a"; grep -v '^  - Map: ' "$2" > "$RUN/only.b"
   cmp -s "$RUN/only.a" "$RUN/only.b" || { echo "$2 changed outside its Map line"; diff "$RUN/only.a" "$RUN/only.b"; return 1; }
 }
+
+# awk_is_bwk — 0 when ${BRAIN_AWK:-awk} is neither GNU Awk nor mawk (i.e. BWK/onetrue-awk). Detects by
+# version text, never by binary name (macOS's `awk` is BWK).
+awk_is_bwk() {
+  _v=$(${BRAIN_AWK:-awk} --version 2>&1 || ${BRAIN_AWK:-awk} -W version 2>&1)
+  case $_v in *"GNU Awk"*|*[Mm]awk*) return 1 ;; esac
+  return 0
+}
+# fs_case_insensitive — 0 when $G sits on a case-insensitive filesystem (probes $G/.ci-probe-a).
+fs_case_insensitive() {
+  : > "$G/.ci-probe-a" || return 1
+  _r=1; [ -f "$G/.CI-PROBE-A" ] && _r=0
+  rm -f "$G/.ci-probe-a"
+  return $_r
+}
+# cap_page — print Projects/Cap: 640 B of digest prose plus a stale 300 B Map line (940 B on disk);
+# the computed Map line is 130 B, so the digest as written is 770 B (H4).
+cap_page() {
+  printf '%s\n' 'type:: project' 'status:: active' 'last-updated:: 2026-09-10' 'digest-updated:: 2026-09-10' '- ## Digest'
+  pad_line '  - Id ' 640
+  pad_line '  - Map: stale ' 300
+  printf '%s\n' '- ## Overview of the over-capped project'
+  repeat_lines 11 '  - o' 100
+  printf '%s\n' '- ## Session Log'
+  pad_line '  - 2026-09-01: a' 1100
+  printf '%s\n' '- ## Decisions' '  - _Project-specific decisions._'
+}
+
+# sessionlog_page N W — print a project page whose ## Session Log holds N dated entries (2026-07-01,
+# 2026-07-02, …; N <= 31) of exactly W bytes each, one 2-space-indented bullet per entry.
+sessionlog_page() {
+  printf '%s\n' 'type:: project' 'status:: active' '- ## Overview' '  - o' '- ## Session Log'
+  _n=1
+  while [ "$_n" -le "$1" ]; do
+    pad_line "$(printf '  - 2026-07-%02d: entry' "$_n")" "$2"
+    _n=$((_n + 1))
+  done
+}

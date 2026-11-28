@@ -1,0 +1,8 @@
+links: 3 in 2 files
+mentions: 2 in 1 file
+2	journals/2026_09_10.md
+1	journals/2026_09_09.md
+journals/2026_09_10.md:1	- did [[Tasks/ABC-12]] first
+journals/2026_09_10.md:2	- then [[Tasks/ABC-12]] again
+journals/2026_09_09.md:1	- tagged #[[Tasks/abc-12]]
+coverage: showed 3 of 3 links in 2 files (scope: pages/, journals/)

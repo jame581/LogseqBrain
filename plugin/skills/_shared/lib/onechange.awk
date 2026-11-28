@@ -1,5 +1,8 @@
 # onechange.awk — exit 0 iff NEW differs from OLD only inside one contiguous region of at most
 # max_old old lines and max_new new lines, every new line in it matching `want` (an ERE) if given.
+# On success prints `delta=<D>`: the bytes of the new region minus the old, newlines included. The
+# caller compares D with the real size change of the files (wc -c), which catches bytes this awk
+# never saw (BWK cuts a line at a NUL) — a compare of what awk read cannot.
 #   awk -v BINMODE=3 -v max_old=N -v max_new=M [-v want=ERE] -f onechange.awk OLD NEW
 # Lines are compared as strings (… "") — array copies of $0 are strnums, and "1.0" == "1" numerically.
 FILENAME == ARGV[1] { A[++na] = $0; next }
@@ -26,4 +29,10 @@ END {
         exit 1
       }
   }
+  # Every line counts its newline. A missing final newline is the same on both sides (the caller
+  # refuses a change to it first), so the overcount cancels.
+  d = 0
+  for (i = p + 1; i <= nb - s; i++) d += length(B[i]) + 1
+  for (i = p + 1; i <= na - s; i++) d -= length(A[i]) + 1
+  print "delta=" d
 }

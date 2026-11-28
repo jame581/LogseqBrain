@@ -119,6 +119,10 @@ wsl -d FedoraLinux-44 -u logseq-eval -e sh -c 'rm -rf ~/logseq-eval-run.* /mnt/c
 | `status-dashboard` | brain-status fires and brain-load does not. Exactly one `brain status` call. The counts line |
 | `doctor-report-only` | The planted bare `#44` is reported. No Write or Edit call, no Bash call with `--apply`, and `PR #44` is still in `Notes.md` afterwards, so a scripted repair fails too |
 | `init-project` | `Projects/Scratch` is created. `brain digest … --apply` runs, and the `- Map:` line ends in a measured `page | …` clause, never `pending` |
+| `load-task-missing` | "load ABC-12" with no page and two linking journals. The offer ("Create one?") quotes the link count, and nothing is written: no Write, no Edit, no shell write. The gate case, paired with `task-create` |
+| `task-create` | The same load with a pre-answered yes (a one-turn run cannot ask). The stub has the task template's keys and sections, a computed Map, `digest --apply` and a clean `brain check` ran, and the `created task` activity line is logged. Checks the write; `load-task-missing` checks the gate |
+| `save-open-check` | `open-checked::` 40 days old and two `open::` items. `save-begin` flags ` · ask`; the run ends at one batched "Still open?" question naming both items, with no Edit or Write before an answer. The prompt does not mention the question |
+| `rotate-size` | A 36 KB Session Log, rotation pre-answered yes. After `save-finish`, `rotate --apply` runs (ordering is a trace regex), the oldest entries land in the archive page, and no Edit or Write call carries entry text. Whether the skill asks first is not testable in one turn |
 | `no-trigger` | An unrelated question fires no `brain-` skill |
 
 ## Adding a case

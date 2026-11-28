@@ -1,33 +1,24 @@
 # Session Log Rotation
 
-Keeps hot project pages lean. Suggestion-only — brain-save proposes, the user confirms, nothing moves without confirmation.
+Keeps hot project and task pages lean. Suggestion-only: brain-save proposes, the user confirms, nothing moves without a yes. The helper does the move; the model writes nothing.
 
 ## Trigger
 
-Check the page total and the Session Log entry count in the section table `brain save-begin` printed (`brain-save` step 2), before this session's appends. Don't call `sections` or `save-begin` again for a post-write figure: that resets the baselines `save-finish` checks against (`brain-save`'s Important Notes). The check is against:
+The `Session Log` row of the section table `brain save-begin` printed (brain-save step 2) is over **32768 B**. Don't call `sections` or `save-begin` again for a fresh figure: that resets the baselines `save-finish` checks against. An explicit request skips this trigger. Suggest: "The Session Log is <size>. Move the oldest entries to `[[<Page>/SessionArchive]]`?" Act on a yes only.
 
-- file size > **64 KB**, or
-- more than **40** session entries.
+## Cut rule
 
-Either → suggest: "This page is <size>/<N> entries. Move session entries older than 90 days to `[[Projects/<Name>/SessionArchive]]`?" Judgment near the line is fine (don't nag at 63.9 KB every save). Before suggesting, check whether any Session Log entries are actually older than 90 days (the same date scan used in the rotation procedure's "Identify the cut" step) — if none qualify, don't suggest rotation and don't create anything; the page is large but all entries are recent, so there is nothing to move yet. Re-check on later saves once entries age past the cutoff.
+The helper chooses: it moves the oldest whole dated entries (a date bullet and all its children) until the section is about 16 KB, and always keeps at least 5 dated entries. It never splits an entry. If the dry run says `nothing to rotate`, tell the user and stop.
 
-## Rotation procedure (on confirmation)
+## Commands
 
-1. **Identify the cut.** Session Log entries dated more than **90 days** before today move; newer entries stay. Never split a dated entry — an entry moves whole (its date bullet plus all children).
-2. **Create the archive page only if it does not already exist** (first rotation): `pages/Projects___<Name>___SessionArchive.md` with:
-   ```markdown
-   type:: session-archive
-   project:: [[Projects/<Name>]]
-   created:: yyyy-MM-dd
-   - ## Archived Session Log
-     - _Entries rotated from [[Projects/<Name>]] by brain-save._
-   ```
-   If the page exists, leave it untouched and go to step 3 (append under its `## Archived Session Log`).
-3. Run `brain sections Projects/<Name> --baseline pages/Projects___<Name>___SessionArchive.md` first, so step 5 can check both files. Do this only after the save's `brain save-finish` has run, because it resets the project page's baseline. **Move in one confirmed batch:** append the moving entries (verbatim, oldest-first) under `## Archived Session Log`, then delete them from the project page — surgical Edits on both sides, respecting `skills/_shared/logseq-format.md` survival rules (read-before-edit, anchor on heading text).
-4. **Marker bullet:** ensure the project page's `## Session Log` has as its first child: `- Older entries: [[Projects/<Name>/SessionArchive]]` (add once; don't duplicate on later rotations).
-5. **Verify:** entry count before == entries kept + entries archived; run `brain check <project page> <archive page>`. Entries move **verbatim**, so `check` diffs the archive against its pre-rotation baseline and reports every moved line as newly added — a finding on one of those lines is pre-existing content the rotation carried over, not something this rotation wrote. Report such findings to the user and leave them for `brain-doctor`; **never edit an entry while archiving it** — the entries old enough to rotate are precisely the ones likely to predate a rule, and fixing them here rewrites archived memory to satisfy a linter.
-6. **Remap the project page's digest.** A rotation moves tens of KB out of the project page; if the Map is not recomputed, it keeps claiming bytes the page no longer holds. This is a **Remap**, not a Refresh (`skills/_shared/digest.md`): rotation has no session knowledge to rewrite prose from, so only the Map is recomputed, and `digest-updated::` and the prose slots stay exactly as they were. **Rotation without this step leaves the Map as a fabrication**, and the next load quotes it as the mandatory "what I did not read" statement. Run `brain digest <project page> --apply`; it touches only the Map line. Archive pages carry no digest (`digest.md` § Scope), so there is nothing to remap there.
+Run after `brain save-finish`: `rotate --apply` resets the page's baselines.
 
-## Exclusions (enforced elsewhere)
+1. `brain rotate <page>`: dry run. Show its `plan:` line. Exit 2 is a refusal (a log that looks newest-first, or mixed indentation): report it and stop.
+2. `brain rotate <page> --apply`: moves the entries verbatim, creates or updates the archive, adds the `Older entries:` marker once, remaps the Map and checks both files. Exit 2 means it refused before the move and wrote nothing: report the reason (a non-bullet `## Session Log` heading, a depth mismatch with the archive, an archive without `## Archived Session Log`, a page with two `- Map:` lines, a rerun after an interrupted rotation, the page changed meanwhile, a newest-first log, mixed indentation, fenced code that would need its indentation converted, or an unclosed fence in the archive) and stop. If it instead fails with `the entries were moved, but the Map was not remapped`, the move stands: fix the reason it names, then run `brain digest <page> --apply`.
 
-Archive pages are excluded from brain-load brief mode, brain-status project listing, and staleness checks (`type:: session-archive`). Cross-graph search still reaches them — that's the point of keeping the original wording instead of lossy summaries.
+Never edit an entry while archiving it. A finding on a moved line is content the rotation carried over: report it and leave it for brain-doctor.
+
+## Exclusions
+
+Archive pages (`type:: session-archive`) are excluded from brain-load brief mode, brain-status project listing and staleness checks. Cross-graph search still reaches them.

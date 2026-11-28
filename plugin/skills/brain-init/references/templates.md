@@ -50,9 +50,31 @@ The Map line is a placeholder that `brain digest Projects/<Name> --apply` replac
 
 Note the deliberate omissions: **no `open::` line** (nothing is open on a fresh page — the property is omitted, never written as `open:: none`), and the computed Map on a fresh page is only the smaller-sections residual and the page total, because every section is still a stub under 1 KB. Both follow `skills/_shared/digest.md`. `brain-save` replaces all of this on the first real save.
 
+## Task Page Template
+
+Used by `skills/_shared/task-pages.md`, on the user's yes. Replace `<…>`; the `Map: pending` line is replaced by `brain digest Tasks/<ID> --apply`.
+
+```markdown
+type:: task
+task-id:: <ID>
+project:: [[Projects/<Name>]]
+status:: active
+created:: <today>
+last-updated:: <today>
+focus:: <one line>
+next:: <one line>
+digest-updated:: <today>
+- ## Digest
+  - <Identity: what the task is, one line>
+  - Now: just created; no work logged yet.
+  - Map: pending
+- ## Summary
+  - <what the task is and why, from the tracker or the session>
+```
+
 ## Task Page Digest
 
-Task pages have no fixed template, but when `brain-save` or `brain-doctor` gives one a digest it is the thin form — Identity + Now + Map — plus the page-top properties `focus::`, `next::`, `digest-updated::` and the existing `status:: active | blocked | done`. See `skills/_shared/digest.md`.
+When `brain-save` or `brain-doctor` gives a task page a digest, it is the thin form — Identity + Now + Map — plus the page-top properties `focus::`, `next::`, `digest-updated::` and the existing `status:: active | blocked | done`. See `skills/_shared/digest.md`.
 
 ## Session Log Entry Template
 

@@ -80,6 +80,8 @@ Replace `{{today}}` with the current date in `yyyy-MM-dd` format.
 
 Confirm to the user that the graph is ready and they can open it in Logseq.
 
+Mention that Logseq turns every property key into a page (`:property-pages/enabled? true`) and that brain-doctor can turn that off on request. Init never edits `logseq/config.edn` for it.
+
 After confirmation, run `brain activity 'initialized the graph'`.
 
 ## Adding a New Project
@@ -106,6 +108,10 @@ When the user wants to add a project (e.g., "add MyProject to brain", "init brai
 Confirm the project page was created and remind the user they can now use "save to brain" during work sessions and "load [project]" to restore context.
 
 After confirmation, run `brain activity 'created project [[Projects/<ProjectName>]]'`.
+
+## Add a task page
+
+"Add a task page for <ID>" (or an offer from brain-load / brain-save): follow `skills/_shared/task-pages.md` § Create a task page. Template: `references/templates.md`.
 
 ## Date Format
 

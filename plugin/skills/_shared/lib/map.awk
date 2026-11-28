@@ -79,7 +79,9 @@ function compute(   T, T2, txt, n, base, ins) {
 function setup_digest(   i, t, fb) {
   ML = 0; NMAP = 0; fb = 0; IP = SL[KD]
   for (i = SL[KD] + 1; i <= SE[KD]; i++) {
-    if (FENCE[i]) continue
+    # A fence that the last bullet owns is part of that bullet: the Map goes after its closing line,
+    # not between the bullet and its fence (which would make the code block the Map's child).
+    if (FENCE[i]) { if (cr(L[i]) != "") IP = i; continue }
     t = cr(L[i])
     if (!fb && t ~ /^[ \t]*- /) fb = i
     # Count them, don't just bind the first: a duplicated block is a realistic Logseq Sync conflict
@@ -95,6 +97,9 @@ function setup_digest(   i, t, fb) {
   OTHER = SB[KD] - (ML ? lbytes(ML) : 0)
   candidates()
   MAPTXT = compute()
+  # The cap is measured on the digest as --apply writes it: the prose plus the computed Map line, not
+  # the Map on disk (a stale long one reported "over cap" for a digest that fits once refreshed).
+  DIGB = OTHER + length(PREFIX "Map: " MAPTXT CRSUF) + ((ML && ML == N && NONL) ? 0 : 1)
   OLDTXT = ""
   if (ML) { OLDTXT = cr(L[ML]); sub(/^[ \t]*- Map:[ ]?/, "", OLDTXT) }
 }
@@ -161,8 +166,8 @@ function report(   i, k, bad, d1, d2, dr, p, pk) {
   else if (!ML) { print "map: missing"; print "computed: " MAPTXT; bad = 1 }
   else if (OLDTXT == MAPTXT) print "map: ok"
   else { print "map: stale" stale_details(); print "computed: " MAPTXT; bad = 1 }
-  printf "digest: %d B of 800 B cap\n", SB[KD]
-  if (SB[KD] > 800) { printf "over: digest prose over cap by %d B (digest %d B > 800 B cap)\n", SB[KD] - 800, SB[KD]; bad = 1 }
+  printf "digest: %d B of 800 B cap\n", DIGB
+  if (DIGB > 800) { printf "over: digest prose over cap by %d B (digest %d B > 800 B cap)\n", DIGB - 800, DIGB; bad = 1 }
   split("focus next open", pk, " ")
   for (p = 1; p <= 3; p++) if ((pk[p] in PROP) && length(PROP[pk[p]]) > 120) {
     printf "over: %s:: %d B > 120 B\n", pk[p], length(PROP[pk[p]]); bad = 1
@@ -204,7 +209,7 @@ function lint_findings(   errs, pk, p, d1, d2, i, det) {
     for (i = 1; i <= NLB; i++) { printf "%s:%d\tmap-label\terror\t\"%s\" matches no heading\n", rel, ML, LB[i]; errs++ }
   }
   if (NMAP > 1) { printf "%s:%d\tduplicate-map\terror\t## Digest has %d \"- Map:\" lines — delete all but one\n", rel, ML, NMAP; errs++ }
-  if (SB[KD] > 800) { printf "%s:%d\toversized-digest\terror\tdigest %d B > 800 B — digest prose over cap by %d B\n", rel, SL[KD], SB[KD], SB[KD] - 800; errs++ }
+  if (DIGB > 800) { printf "%s:%d\toversized-digest\terror\tdigest %d B > 800 B — digest prose over cap by %d B\n", rel, SL[KD], DIGB, DIGB - 800; errs++ }
   split("focus next open", pk, " ")
   for (p = 1; p <= 3; p++) if ((pk[p] in PROP) && length(PROP[pk[p]]) > 120) {
     printf "%s:%d\toversized-digest\terror\t%s:: %d B > 120 B\n", rel, PROPLINE[pk[p]], pk[p], length(PROP[pk[p]]); errs++

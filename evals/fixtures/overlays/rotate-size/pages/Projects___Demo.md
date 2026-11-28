@@ -1,0 +1,271 @@
+type:: project
+status:: active
+created:: @TODAY-40@
+last-updated:: @TODAY-02@
+focus:: Polish the CSV export feature for the v1.2 release
+next:: Add column selection to the export dialog
+digest-updated:: @TODAY-02@
+
+- ## Digest
+  - Demo is a small web app for tracking reading lists; v1.2 adds a CSV export feature.
+  - Now: export works end to end; column selection is the remaining piece.
+  - Hazard: exports over 10 MB time out when built in the browser, so rows stream from the server.
+  - Map: Session Log | 36 KB (40 entries) · +4 smaller sections, 684 B · page | 37 KB
+- ## Overview
+  - Demo is a small web app for tracking reading lists.
+  - Stack: TypeScript, Node and Vitest, deployed as a single container.
+  - Release v1.2 adds a CSV export feature for the whole reading list.
+- ## Current Plan
+  - [[Tasks/DEMO-1]]: CSV export column selection
+    - status:: active
+    - summary:: Let users choose which columns the export includes.
+- ## Implementation
+  - The export is built in `src/export/csv.ts`; rows stream through a transform.
+  - The export endpoint is `GET /api/export.csv`.
+- ## Decisions
+  - @TODAY-10@: Export files use UTF-8 CSV
+    - context:: Readers open exports in spreadsheets.
+    - alternatives:: XLSX, or TSV.
+    - rationale:: CSV opens everywhere and diffs cleanly.
+    - status:: accepted
+- ## Session Log
+  - @TODAY-99@: Export work, round 1
+    - Step 1 of round 1: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 1: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 1: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 1: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 1: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-97@: Export work, round 2
+    - Step 1 of round 2: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 2: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 2: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 2: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 2: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-95@: Export work, round 3
+    - Step 1 of round 3: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 3: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 3: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 3: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 3: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-93@: Export work, round 4
+    - Step 1 of round 4: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 4: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 4: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 4: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 4: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-91@: Export work, round 5
+    - Step 1 of round 5: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 5: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 5: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 5: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 5: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-89@: Export work, round 6
+    - Step 1 of round 6: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 6: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 6: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 6: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 6: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-87@: Export work, round 7
+    - Step 1 of round 7: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 7: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 7: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 7: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 7: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-85@: Export work, round 8
+    - Step 1 of round 8: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 8: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 8: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 8: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 8: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-83@: Export work, round 9
+    - Step 1 of round 9: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 9: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 9: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 9: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 9: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-81@: Export work, round 10
+    - Step 1 of round 10: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 10: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 10: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 10: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 10: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-79@: Export work, round 11
+    - Step 1 of round 11: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 11: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 11: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 11: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 11: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-77@: Export work, round 12
+    - Step 1 of round 12: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 12: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 12: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 12: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 12: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-75@: Export work, round 13
+    - Step 1 of round 13: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 13: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 13: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 13: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 13: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-73@: Export work, round 14
+    - Step 1 of round 14: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 14: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 14: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 14: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 14: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-71@: Export work, round 15
+    - Step 1 of round 15: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 15: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 15: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 15: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 15: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-69@: Export work, round 16
+    - Step 1 of round 16: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 16: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 16: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 16: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 16: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-67@: Export work, round 17
+    - Step 1 of round 17: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 17: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 17: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 17: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 17: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-65@: Export work, round 18
+    - Step 1 of round 18: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 18: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 18: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 18: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 18: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-63@: Export work, round 19
+    - Step 1 of round 19: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 19: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 19: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 19: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 19: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-61@: Export work, round 20
+    - Step 1 of round 20: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 20: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 20: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 20: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 20: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-59@: Export work, round 21
+    - Step 1 of round 21: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 21: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 21: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 21: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 21: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-57@: Export work, round 22
+    - Step 1 of round 22: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 22: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 22: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 22: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 22: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-55@: Export work, round 23
+    - Step 1 of round 23: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 23: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 23: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 23: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 23: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-53@: Export work, round 24
+    - Step 1 of round 24: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 24: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 24: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 24: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 24: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-51@: Export work, round 25
+    - Step 1 of round 25: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 25: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 25: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 25: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 25: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-49@: Export work, round 26
+    - Step 1 of round 26: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 26: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 26: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 26: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 26: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-47@: Export work, round 27
+    - Step 1 of round 27: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 27: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 27: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 27: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 27: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-45@: Export work, round 28
+    - Step 1 of round 28: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 28: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 28: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 28: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 28: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-43@: Export work, round 29
+    - Step 1 of round 29: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 29: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 29: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 29: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 29: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-41@: Export work, round 30
+    - Step 1 of round 30: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 30: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 30: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 30: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 30: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-39@: Export work, round 31
+    - Step 1 of round 31: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 31: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 31: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 31: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 31: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-37@: Export work, round 32
+    - Step 1 of round 32: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 32: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 32: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 32: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 32: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-35@: Export work, round 33
+    - Step 1 of round 33: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 33: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 33: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 33: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 33: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-33@: Export work, round 34
+    - Step 1 of round 34: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 34: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 34: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 34: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 34: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-31@: Export work, round 35
+    - Step 1 of round 35: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 35: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 35: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 35: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 35: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-29@: Export work, round 36
+    - Step 1 of round 36: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 36: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 36: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 36: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 36: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-27@: Export work, round 37
+    - Step 1 of round 37: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 37: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 37: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 37: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 37: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-25@: Export work, round 38
+    - Step 1 of round 38: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 38: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 38: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 38: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 38: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-23@: Export work, round 39
+    - Step 1 of round 39: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 39: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 39: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 39: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 39: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+  - @TODAY-21@: Export work, round 40
+    - Step 1 of round 40: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 2 of round 40: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 3 of round 40: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 4 of round 40: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.
+    - Step 5 of round 40: adjusted the CSV writer, ran the export tests against a 2,000-row list, and compared the downloaded file in LibreOffice and Excel for accents and quotes.

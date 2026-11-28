@@ -1,39 +1,17 @@
 # lint.awk — Logseq-faithful format rules (spec §4) over graph-relative files. Run from the graph root.
 #   -v listfile=FILE   files to lint, one per line
 #   -v pagesfile=FILE  existing page names, lowercased ("projects/x")
-#   -v propsfile=FILE   "count key" lines: property-key usage over the whole graph
+#   -v vocabfile=FILE  the fixed property vocabulary (lib/properties.txt): known keys and synonyms
 #   -v addedfile=FILE  check mode: only these line numbers are reported; other findings are counted
 #   -v nobase=1        check mode without a baseline: report everything, suffixed, never exit 1
 #   -v countfile=FILE  write "files<TAB>errors<TAB>warns<TAB>pre-existing" there; the caller asserts
 #                      the file count against the number of files it listed and composes the summary
-
-function blank(n,   s) { s = ""; while (n-- > 0) s = s " "; return s }
 
 # Blank every match of dynamic regex re, keeping column positions.
 function mask_re(s, re,   out) {
   out = ""
   while (match(s, re)) { out = out substr(s, 1, RSTART - 1) blank(RLENGTH); s = substr(s, RSTART + RLENGTH) }
   return out s
-}
-
-# Blank inline code: a run of k backticks through the next run of exactly k backticks.
-function mask_code(s,   out, i, j, k, r, n, found) {
-  out = ""; i = 1; n = length(s)
-  while (i <= n) {
-    if (substr(s, i, 1) != "`") { out = out substr(s, i, 1); i++; continue }
-    k = 0; while (i + k <= n && substr(s, i + k, 1) == "`") k++
-    j = i + k; found = 0
-    while (j <= n) {
-      if (substr(s, j, 1) == "`") {
-        r = 0; while (j + r <= n && substr(s, j + r, 1) == "`") r++
-        if (r == k) { found = 1; break }
-        j += r
-      } else j++
-    }
-    if (found) { out = out blank(j + k - i); i = j + k }
-    else { out = out substr(s, i, k); i += k }
-  }
-  return out
 }
 
 function emit(i, rule, tier, detail) {
@@ -118,9 +96,16 @@ function lint_file(f,   i, inf, t, m1, m2, j, nx, tok, pv, cls, rest, pos, e, tg
 
     if (match(t, /^[ \t]*(- )?[A-Za-z0-9_][A-Za-z0-9_.-]*:: /)) {
       k = substr(t, 1, RLENGTH - 3); sub(/^[ \t]*(- )?/, "", k); k = tolower(k)
-      if ((k in PROPC) && PROPC[k] == 1 && !(k in KNOWN)) emit(i, "new-property-key", "warn", k ":: used nowhere else in the graph")
+      if (vocabfile != "" && !(k in VKEY) && !vpre(k))
+        emit(i, "unknown-property-key", "warn", k ":: is not in the vocabulary" ((k in VSYN) ? " → use " VSYN[k] "::" : ""))
     }
   }
+}
+
+# 1 when key k starts with a vocabulary prefix (a pre line: logseq.*).
+function vpre(k,   j) {
+  for (j = 1; j <= NVP; j++) if (substr(k, 1, length(VPRE[j])) == VPRE[j]) return 1
+  return 0
 }
 
 BEGIN {
@@ -128,13 +113,16 @@ BEGIN {
   URLRE = "(https?|ftp|mailto|file):[^] \t)>]*"
   TAGLINK = "#\\[\\[[^]]*\\]\\]"
   HEADRE = "^(- )?#+ "
-  # Keys the plugin itself writes are never "new", even when a small graph uses one only once.
-  nk = split("type status created last-updated focus next open digest-updated project projects task-id " \
-    "jira source tags alias files-modified skills-used related-tickets open-questions next-action " \
-    "context alternatives rationale superseded-by supersedes estimate task-folder summary collapsed id", kn, " ")
-  for (i = 1; i <= nk; i++) KNOWN[kn[i]] = 1
   if (pagesfile != "") while ((getline ln < pagesfile) > 0) PAGES[ln] = 1
-  if (propsfile != "") while ((getline ln < propsfile) > 0) { split(ln, kv, " "); PROPC[kv[2]] = kv[1] + 0 }
+  # The property vocabulary (lib/properties.txt): key<TAB>scope<TAB>state<TAB>meaning,
+  # pre<TAB>prefix<TAB>scope<TAB>state<TAB>meaning, syn<TAB>alias<TAB>canonical.
+  NVP = 0
+  if (vocabfile != "") while ((getline ln < vocabfile) > 0) {
+    nv = split(ln, vf, "\t")
+    if (vf[1] == "key" && nv >= 2) VKEY[vf[2]] = 1
+    else if (vf[1] == "pre" && nv >= 2 && vf[2] != "") VPRE[++NVP] = vf[2]
+    else if (vf[1] == "syn" && nv >= 3) VSYN[vf[2]] = vf[3]
+  }
   if (addedfile != "") { CHECK = 1; while ((getline ln < addedfile) > 0) ADDED[ln + 0] = 1 }
   nf = 0
   while ((getline f < listfile) > 0) {

@@ -6,7 +6,7 @@ set -u
 LC_ALL=C; export LC_ALL
 # Every `cd` below means the named directory: an exported CDPATH would send `cd graph` elsewhere.
 unset CDPATH
-BRAIN_VERSION=0.12.2
+BRAIN_VERSION=0.13.0
 BIN_DIR=$(cd "$(dirname "$0")" && pwd)
 LIB=$(cd "$BIN_DIR/../lib" && pwd)
 AWK=${BRAIN_AWK:-awk}
@@ -14,6 +14,19 @@ NL='
 '; CR=$(printf '\r'); TAB=$(printf '\t')
 
 die() { printf 'brain: %s\n' "$1" >&2; exit "${2:-2}"; }
+
+# num_arg NAME VALUE — an option value must be digits only (no sign, no blanks); exit 2 otherwise.
+num_arg() {
+  case $2 in ''|*[!0-9]*) die "$1 needs a non-negative integer: $2" ;; esac
+}
+
+# list_md — graph-relative pages/*.md then journals/*.md, each sorted; run from the graph root.
+# Two finds, not a glob: no argument-list limit on a large graph, and pages come before journals.
+list_md() {
+  # -H follows a symlinked pages/ (the start dir); ! -type d keeps symlinked page files.
+  find -H pages -name '*.md' ! -type d ! -path '*/*/*' 2>/dev/null | sort
+  find -H journals -name '*.md' ! -type d ! -path '*/*/*' 2>/dev/null | sort
+}
 
 usage() {
   cat <<'EOF'
@@ -25,6 +38,10 @@ usage: brain <command> [args] [--graph DIR]
   tail <page> <section> [--entries N] [--max BYTES]
   digest <page> [--apply]               digest + checks; --apply rewrites only the Map line
   search <term> [--page P] [--section S] [--context N]
+  links <page> [--context N] [--max B]  backlinks and mentions of a page, count first
+  where <key>[::<value>] [--page P]     property lines (key:: value) across the graph, count first
+  rotate <page> [--apply]               plan moving old Session Log entries to <page>/SessionArchive;
+                                        --apply moves them (both files or neither), remaps, checks
   journal <page> [--date yyyy-MM-dd]    that page's mentions in a journal, shrunk to ~2 KB
   check <file…>                         lint lines added since each file's baseline
   lint [--all | <file…>]                every rule over whole files
@@ -104,7 +121,30 @@ now_hm() { printf '%s\n' "${BRAIN_NOW:-$(date +%H:%M)}"; }
 # State directory, run directory and today's date: resolved once, here in the main shell.
 # Resolved inside $( ) instead, a die would exit only the subshell and could not stop the run —
 # the caller would get a full section table *and* a failure, or a temp path at the filesystem root.
-STATE_DIR=; RUN_DIR=; TODAY=; INFLIGHT=; ROLLBACK=; LOCKED=
+STATE_DIR=; RUN_DIR=; TODAY=; INFLIGHT=; ROLLBACK=; LOCKED=; PAIR=; PAIR_RB1=; PAIR_RB2=
+
+# pair_restore WHY — put back every file of a two-file write in flight (commit_pair): PAIR holds one
+# "REL<TAB>ROLLBACK" line per file, ROLLBACK `absent` for a file that did not exist before, which is
+# restored by deleting it; a file still equal to its copy was never touched and is not reported.
+# Returns 1 when a file could not be restored.
+pair_restore() {
+  _pl=$PAIR; PAIR=; _prc=0
+  while IFS="$TAB" read -r _pr _pb; do
+    [ -n "$_pr" ] || continue
+    if [ "$_pb" = absent ]; then
+      if rm -f "$GRAPH/$_pr" 2>/dev/null
+      then printf 'brain: %s — %s removed (it did not exist before)\n' "$1" "$_pr" >&2
+      else printf 'brain: %s — %s could NOT be removed (it did not exist before)\n' "$1" "$_pr" >&2; _prc=1; fi
+    elif [ -f "$GRAPH/$_pr" ] && cmp -s "$_pb" "$GRAPH/$_pr"; then
+      rm -f "$_pb"     # never changed (its write could not open it): nothing to restore or report
+    elif cat "$_pb" > "$GRAPH/$_pr" 2>/dev/null; then
+      printf 'brain: %s — %s restored\n' "$1" "$_pr" >&2; rm -f "$_pb"
+    else printf 'brain: %s — %s NOT restored; recover it from %s\n' "$1" "$_pr" "$_pb" >&2; _prc=1; fi
+  done <<EOF
+$_pl
+EOF
+  return $_prc
+}
 
 cleanup() {
   if [ -n "$INFLIGHT" ] && [ -n "$ROLLBACK" ] && [ -f "$ROLLBACK" ]; then
@@ -114,6 +154,11 @@ cleanup() {
     else printf 'brain: interrupted mid-write — %s NOT restored; recover it from %s\n' "$_i" "$ROLLBACK" >&2; fi
   fi
   INFLIGHT=
+  [ -n "$PAIR" ] && pair_restore "interrupted mid-write"
+  # Staged rollback copies of files no write had reached yet: nothing to restore from them.
+  [ -n "$PAIR_RB1" ] && rm -f "$PAIR_RB1"
+  [ -n "$PAIR_RB2" ] && rm -f "$PAIR_RB2"
+  PAIR_RB1=; PAIR_RB2=
   [ -n "$RUN_DIR" ] && rm -rf "$RUN_DIR"
   RUN_DIR=
   # Released last: a restore above still runs under the lock.
@@ -122,7 +167,12 @@ cleanup() {
   return 0
 }
 trap cleanup EXIT
+# Every catchable fatal signal: dash (Debian's sh) skips the EXIT trap on an untrapped one, which would
+# leave a two-file rotation half written (a closed terminal or dropped SSH sends HUP). 128 + signal.
+trap 'cleanup; exit 129' HUP
 trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 131' QUIT
+trap 'cleanup; exit 141' PIPE
 trap 'cleanup; exit 143' TERM
 
 # init_run — before any command that needs graph state or today's date. Per-run file names:
@@ -150,6 +200,10 @@ init_run() {
   # RUN_DIR is set only once it exists, so the cleanup trap never touches a dir we never made.
   [ -n "$STATE_DIR" ] || die "cannot create state dir $_first"
   RUN_DIR="$STATE_DIR/run.$$"
+  # Sweep run dirs a killed run left behind. rollback.* stays: a failure may have told the user to
+  # recover a page from one.
+  find "$STATE_DIR"/. ! -name . -prune -name 'run.*' ! -name "run.$$" -mtime +0 -exec rm -rf {} + 2>/dev/null
+  return 0
 }
 
 # graph_lock — serialize the helper's own writers on this graph (two sessions saving or loading at
@@ -192,28 +246,54 @@ guard_rel() {
   esac
 }
 
-PAGE_REL=; PAGE_NAME=
+# is_task_id NAME — 0 when NAME is a bare task ID (ABC-12) or Tasks/<id>; sets TASK_ID (upper-cased).
+TASK_ID=
+is_task_id() {
+  TASK_ID=
+  _ti=${1#Tasks/}
+  if printf '%s' "$_ti" | grep -Eq '^[A-Za-z][A-Za-z0-9]*-[0-9]+$'; then
+    TASK_ID=$(printf '%s' "$_ti" | tr 'a-z' 'A-Z'); return 0
+  fi
+  return 1
+}
+
+PAGE_REL=; PAGE_NAME=; RESOLVE_SOFT=; BASELINE_DIR=
 resolve_page() {
-  _p=$1
+  _p=$1; PAGE_REL=; PAGE_NAME=
   case $_p in
     *.md) _rel=$(rel_of "$_p"); guard_rel "$_rel" ;;
+    Tasks/*) _rel="pages/$(printf '%s' "$_p" | sed 's#/#___#g').md"
+             # upper-cased spelling first, then as typed (an existing mixed-case page stays reachable)
+             if is_task_id "$_p" && [ -f "$GRAPH/pages/Tasks___$TASK_ID.md" ]; then _rel="pages/Tasks___$TASK_ID.md"; fi ;;
     *)    _rel="pages/$(printf '%s' "$_p" | sed 's#/#___#g').md" ;;
   esac
   if [ ! -f "$GRAPH/$_rel" ]; then
     case $_p in
       */*|*.md) ;;
-      *) for _pre in Projects___ Tasks___; do
-           if [ -f "$GRAPH/pages/$_pre$_p.md" ]; then _rel="pages/$_pre$_p.md"; break; fi
+      *) is_task_id "$_p" || TASK_ID=$_p
+         for _pre in Projects___ Tasks___; do
+           for _try in "$TASK_ID" "$_p"; do
+             [ -n "$_try" ] || continue
+             if [ -f "$GRAPH/pages/$_pre$_try.md" ] && { [ "$_pre" = Tasks___ ] || [ "$_try" = "$_p" ]; }; then
+               _rel="pages/$_pre$_try.md"; break 2
+             fi
+           done
          done ;;
     esac
   fi
   if [ ! -f "$GRAPH/$_rel" ]; then
+    if [ -n "$RESOLVE_SOFT" ] && is_task_id "$_p"; then return 1; fi
     printf 'brain: page not found: %s\n' "$_p" >&2
     _slug=$(printf '%s' "$_p" | sed 's#\.md$##; s#___#/#g; s#.*/##')
     ls "$GRAPH/pages" 2>/dev/null | sed 's#\.md$##; s#___#/#g' | grep -i -F -- "$_slug" \
       | head -n 5 | sed 's/^/  did you mean: /' >&2
     exit 2
   fi
+  # On a case-insensitive filesystem [ -f ] accepts any spelling: use the one on disk (an exact
+  # match wins where both spellings exist).
+  _disk=$(ls "$GRAPH/${_rel%/*}" 2>/dev/null | $AWK -v w="${_rel##*/}" \
+    '$0 == w { e = $0 } tolower($0) == tolower(w) && c == "" { c = $0 } END { print (e != "" ? e : c) }')
+  [ -n "$_disk" ] && _rel="${_rel%/*}/$_disk"
   PAGE_REL=$_rel
   PAGE_NAME=$(basename "$_rel" .md | sed 's#___#/#g')
 }
@@ -235,7 +315,7 @@ cmd_info() {
 # save_baseline REL — snapshot a graph file (empty if it does not exist yet) for `brain check`.
 save_baseline() {
   guard_rel "$1"
-  _sd="$STATE_DIR/base"
+  _sd=${BASELINE_DIR:-$STATE_DIR/base}
   _slug=$(printf '%s' "$1" | sed 's#/#%#g')
   if [ -f "$GRAPH/$1" ]; then cp "$GRAPH/$1" "$_sd/$_slug"; else : > "$_sd/$_slug"; fi
   date +%s > "$_sd/$_slug.ts"
@@ -265,8 +345,8 @@ cmd_read_tail() {
   _n=3
   while [ $# -gt 0 ]; do
     case $1 in
-      --max)     [ $# -ge 2 ] || die "--max needs a number"; _max=$2; shift 2 ;;
-      --entries) [ $# -ge 2 ] || die "--entries needs a number"; _n=$2; shift 2 ;;
+      --max)     [ $# -ge 2 ] || die "--max needs a number"; num_arg --max "$2"; _max=$2; shift 2 ;;
+      --entries) [ $# -ge 2 ] || die "--entries needs a number"; num_arg --entries "$2"; _n=$2; shift 2 ;;
       *) die "unknown option: $1" ;;
     esac
   done
@@ -283,10 +363,10 @@ cmd_read_tail() {
 }
 
 ARCH=
-archive_of() {  # sets ARCH for a project page that has a SessionArchive page
+archive_of() {  # sets ARCH for a project or task page that has a SessionArchive page
   ARCH=
   case $PAGE_REL in
-    pages/Projects___*) [ -f "$GRAPH/${PAGE_REL%.md}___SessionArchive.md" ] && ARCH="[[$PAGE_NAME/SessionArchive]]" ;;
+    pages/Projects___*|pages/Tasks___*) [ -f "$GRAPH/${PAGE_REL%.md}___SessionArchive.md" ] && ARCH="[[$PAGE_NAME/SessionArchive]]" ;;
   esac
 }
 
@@ -324,12 +404,21 @@ commit_write() {
   _t="$GRAPH/$1"; _old=$_t
   [ -f "$_t" ] || _old=/dev/null
   if [ -f "$_t" ] && cmp -s "$2" "$_t"; then rm -f "$2"; COMMITTED=0; return 0; fi
-  if ! $AWK -v BINMODE=3 -v max_old="$3" -v max_new="$4" -v want="${6:-}" -f "$LIB/onechange.awk" "$_old" "$2"; then
+  if ! _d=$($AWK -v BINMODE=3 -v max_old="$3" -v max_new="$4" -v want="${6:-}" -f "$LIB/onechange.awk" "$_old" "$2"); then
     rm -f "$2"; exit 2
   fi
   if [ -f "$_t" ] && [ "$(nonl "$_t")" != "$(nonl "$2")" ]; then
     rm -f "$2"; die "refusing to write — final-newline status of $1 would change"
   fi
+  # The files' real size change must be the one the line compare accounts for: awk can drop bytes it
+  # cannot hold (BWK ends a line at a NUL) on both reads, and the compare alone would pass the loss.
+  # Counted by wc, never in sh, which cannot hold a NUL either.
+  _d=${_d#delta=}
+  case $_d in ''|-|*[!0-9-]*|?*-*) rm -f "$2"; die "refusing to write $1 — the change check gave no size" ;; esac
+  _sz=$(wc -c < "$2"); _osz=0
+  [ -f "$_t" ] && _osz=$(wc -c < "$_t")
+  _sz=$((_sz - _osz))
+  if [ "$_sz" -ne "$_d" ]; then rm -f "$2"; die "refusing to write $1 — size changed by $_sz B, expected $_d B"; fi
   # Test-only hooks run only under BRAIN_TEST_INTERNAL=1: a stray variable must never touch a page.
   [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_MUTATE_BEFORE_COMMIT:-}" ] && printf ' ' >> "$_t"
   if [ -f "$_t" ]; then _now=$(cksum < "$_t"); else _now=absent; fi
@@ -346,6 +435,8 @@ commit_write() {
   INFLIGHT=$1
   if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_FAIL_COMMIT:-}" ]; then : > "$_t"; _wrc=1   # test-only: truncate, then fail
   else cat "$2" > "$_t"; _wrc=$?; fi
+  # test-only: interrupted after the truncating write, while INFLIGHT still names the page.
+  [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_KILL_AFTER_TRUNC:-}" ] && kill -TERM $$
   INFLIGHT=
   if [ "$_wrc" != 0 ]; then
     rm -f "$2"
@@ -362,6 +453,73 @@ commit_write() {
   fi
   if [ -n "$ROLLBACK" ]; then rm -f "$ROLLBACK"; ROLLBACK=; fi
   rm -f "$2"; COMMITTED=1
+}
+
+# commit_pair REL1 TMP1 SUM1 D1 REL2 TMP2 SUM2 D2 — write two files or neither (brain rotate --apply).
+# Each TMP must change its target by exactly D bytes (rotcheck.awk's figure, compared with wc -c as in
+# commit_write) and keep its final-newline status; each target must still have checksum SUM (`absent`:
+# it must not exist). Rollback copies are staged for both, then REL2 is written first and REL1 second.
+# Any failure, or a fatal signal (the cleanup trap), restores both — a file that did not exist is deleted.
+commit_pair() {
+  for _cp in "$1" "$5"; do
+    case $_cp in
+      *..*|/*) rm -f "$2" "$6"; die "refusing to write outside the graph: $_cp" ;;
+      pages/*.md|journals/*.md) ;;
+      *) rm -f "$2" "$6"; die "refusing to write outside pages/ or journals/: $_cp" ;;
+    esac
+  done
+  for _ci in 1 5; do
+    if [ "$_ci" = 1 ]; then _cr=$1; _ct=$2; _cd=$4; else _cr=$5; _ct=$6; _cd=$8; fi
+    _cg="$GRAPH/$_cr"
+    case $_cd in ''|-|*[!0-9-]*|?*-*) rm -f "$2" "$6"; die "refusing to write $_cr — the rotation check gave no size" ;; esac
+    _sz=$(wc -c < "$_ct"); _osz=0
+    [ -f "$_cg" ] && _osz=$(wc -c < "$_cg")
+    _sz=$((_sz - _osz))
+    if [ "$_sz" -ne "$_cd" ]; then rm -f "$2" "$6"; die "refusing to write $_cr — size changed by $_sz B, expected $_cd B"; fi
+    if [ -f "$_cg" ] && [ "$(nonl "$_cg")" != "$(nonl "$_ct")" ]; then
+      rm -f "$2" "$6"; die "refusing to write — final-newline status of $_cr would change"
+    fi
+  done
+  # Test-only hooks run only under BRAIN_TEST_INTERNAL=1: a stray variable must never touch a page.
+  [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_MUTATE_BEFORE_COMMIT:-}" ] && printf ' ' >> "$GRAPH/$1"
+  for _ci in 1 5; do
+    if [ "$_ci" = 1 ]; then _cr=$1; _cs=$3; else _cr=$5; _cs=$7; fi
+    if [ -f "$GRAPH/$_cr" ]; then _now=$(cksum < "$GRAPH/$_cr"); else _now=absent; fi
+    if [ "$_now" != "$_cs" ]; then rm -f "$2" "$6"; die "$_cr changed during rotate — rerun"; fi
+  done
+  # Rollback copies first (as in commit_write: the in-place cat truncates its target). PAIR_RB1/2 name
+  # copies not yet in PAIR, so the cleanup trap removes them if a signal lands while they are staged.
+  # A file enters PAIR only just before its own write: a page never written is never rewritten.
+  _rb1="$STATE_DIR/rollback.$$.1"; _rb2=absent
+  # test-only: a sync rewrites the page between the checksum above and its rollback copy.
+  [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_MUTATE_BEFORE_ROLLBACK:-}" ] && printf ' ' >> "$GRAPH/$1"
+  PAIR_RB1=$_rb1
+  cp "$GRAPH/$1" "$_rb1" || { rm -f "$2" "$6"; die "cannot stage a rollback copy of $1 — refusing to write"; }
+  if [ -f "$GRAPH/$5" ]; then
+    _rb2="$STATE_DIR/rollback.$$.2"; PAIR_RB2=$_rb2
+    cp "$GRAPH/$5" "$_rb2" || { rm -f "$2" "$6"; die "cannot stage a rollback copy of $5 — refusing to write"; }
+  fi
+  # Each copy must be the content the run verified: a newer one would be overwritten by the move, and
+  # its only copy deleted on success. The cleanup trap removes the staged copies.
+  if [ "$(cksum < "$_rb1")" != "$3" ]; then rm -f "$2" "$6"; die "$1 changed during rotation — rerun; nothing written"; fi
+  if [ "$_rb2" != absent ] && [ "$(cksum < "$_rb2")" != "$7" ]; then rm -f "$2" "$6"; die "$5 changed during rotation — rerun; nothing written"; fi
+  PAIR="$5$TAB$_rb2"; PAIR_RB2=
+  cat "$6" > "$GRAPH/$5"; _wrc=$?
+  if [ "$_wrc" = 0 ]; then
+    # test-only: interrupted after the archive is written, before the page.
+    [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_KILL_BETWEEN_PAIR:-}" ] && kill -"${BRAIN_TEST_KILL_SIG:-TERM}" $$
+    PAIR="$PAIR$NL$1$TAB$_rb1"; PAIR_RB1=
+    if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_FAIL_PAIR:-}" ]; then : > "$GRAPH/$1"; _wrc=1   # test-only: truncate, then fail
+    else cat "$2" > "$GRAPH/$1"; _wrc=$?; fi
+    # test-only: interrupted after the page is written too, while PAIR still names both files.
+    [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_KILL_AFTER_PAIR:-}" ] && kill -"${BRAIN_TEST_KILL_SIG:-TERM}" $$
+  fi
+  if [ "$_wrc" != 0 ]; then
+    rm -f "$2" "$6"
+    if pair_restore "write failed"; then die "write failed — both $5 and $1 are as they were"; fi
+    die "write failed — see above for the file to recover"
+  fi
+  PAIR=; rm -f "$_rb1" "$2" "$6"; [ "$_rb2" = absent ] || rm -f "$_rb2"
 }
 
 # The --apply steps are separate so a composite can validate every Map before writing any file
@@ -402,10 +560,8 @@ cmd_digest_apply() {
 }
 
 graph_lists() {
-  PAGES_LST="$RUN_DIR/pages.lst"; PROPS_LST="$RUN_DIR/props.lst"
+  PAGES_LST="$RUN_DIR/pages.lst"
   ls "$GRAPH/pages" 2>/dev/null | sed -n 's#\.md$##p' | sed 's#___#/#g' | tr 'A-Z' 'a-z' > "$PAGES_LST"
-  (cd "$GRAPH" && grep -h -E '^[[:space:]]*(- )?[A-Za-z0-9_][A-Za-z0-9_.-]*:: ' pages/*.md journals/*.md 2>/dev/null) \
-    | sed -E 's/^[[:space:]]*(- )?([A-Za-z0-9_][A-Za-z0-9_.-]*)::.*/\2/' | tr 'A-Z' 'a-z' | sort | uniq -c > "$PROPS_LST"
 }
 
 # digest_lint REL — map.awk lint findings for one digest-bearing candidate.
@@ -444,10 +600,10 @@ cmd_check() {
       _add="$RUN_DIR/added.lst"
       $AWK -v BINMODE=3 -f "$LIB/added.awk" "$_b" "$GRAPH/$_rel" > "$_add" \
         || die "check failed on $_rel — could not diff it against its baseline"
-      (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v propsfile="$PROPS_LST" \
+      (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v vocabfile="$LIB/properties.txt" \
         -v addedfile="$_add" -v countfile="$_cnt") > "$_lo"
     else
-      (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v propsfile="$PROPS_LST" \
+      (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v vocabfile="$LIB/properties.txt" \
         -v nobase=1 -v countfile="$_cnt") > "$_lo"
     fi
     _lrc=$?
@@ -485,8 +641,8 @@ cmd_lint() {
   graph_lists
   _list="$RUN_DIR/lint.lst"; _out="$RUN_DIR/lint.out"
   if [ $# -eq 0 ] || [ "$1" = --all ]; then
-    # Two ls calls, not one: a single `ls pages/*.md journals/*.md` sorts journals/ before pages/.
-    (cd "$GRAPH" && { ls pages/*.md 2>/dev/null; ls journals/*.md 2>/dev/null; }) > "$_list"
+    # list_md lists pages/ before journals/ (one `ls pages/*.md journals/*.md` would sort journals/ first).
+    (cd "$GRAPH" && list_md) > "$_list"
   else
     : > "$_list"
     for _a in "$@"; do
@@ -496,7 +652,7 @@ cmd_lint() {
     done
   fi
   _cnt="$RUN_DIR/lint.cnt"; : > "$_cnt"
-  (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v propsfile="$PROPS_LST" \
+  (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v vocabfile="$LIB/properties.txt" \
     -v countfile="$_cnt") > "$_out"
   _lrc=$?
   [ "$_lrc" = 2 ] && exit 2                             # lint.awk already named the unreadable file
@@ -521,7 +677,7 @@ cmd_search() {
     case $1 in
       --page)    [ $# -ge 2 ] || die "--page needs a page";     _pg=$2;  shift 2 ;;
       --section) [ $# -ge 2 ] || die "--section needs a name";  _sec=$2; shift 2 ;;
-      --context) [ $# -ge 2 ] || die "--context needs a number"; _ctx=$2; shift 2 ;;
+      --context) [ $# -ge 2 ] || die "--context needs a number"; num_arg --context "$2"; _ctx=$2; shift 2 ;;
       *) die "unknown option: $1" ;;
     esac
   done
@@ -530,7 +686,7 @@ cmd_search() {
   if [ -n "$_pg" ]; then
     resolve_page "$_pg"; printf '%s\n' "$PAGE_REL" > "$_list"; _scope="$PAGE_REL${_sec:+ ## $_sec}"
   else
-    (cd "$GRAPH" && { ls pages/*.md 2>/dev/null; ls journals/*.md 2>/dev/null; }) > "$_list"; _scope="pages/, journals/"
+    (cd "$GRAPH" && list_md) > "$_list"; _scope="pages/, journals/"
   fi
   if [ -n "$_ctx" ]; then
     while IFS= read -r _f || [ -n "$_f" ]; do printf '%s\t%s\n' "$_f" "$(nonl "$GRAPH/$_f")"; done < "$_list" > "$_list.n" && mv "$_list.n" "$_list"
@@ -539,6 +695,165 @@ cmd_search() {
   _rc=$?
   [ "$_rc" = 2 ] && exit 2                              # search.awk already named the reason
   [ "$_rc" = 0 ] || die "search failed (awk exit $_rc)"
+}
+
+# links_name NAME — a bare task ID becomes Tasks/<ID> (upper-cased); any other name is used as given.
+links_name() {
+  if is_task_id "$1"; then
+    printf 'Tasks/%s\n' "$TASK_ID"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+# links_run NAME [awk -v args…] — the links.awk run over pages/ and journals/ (the page need not exist).
+links_run() {
+  _lk_name=$(links_name "$1"); shift
+  [ -n "$_lk_name" ] || die "usage: brain links <page> [--context N] [--max BYTES]"
+  _lk_list="$RUN_DIR/links.lst"
+  (cd "$GRAPH" && list_md) > "$_lk_list"
+  (cd "$GRAPH" && BRAIN_PAGE=$_lk_name run_awk links -v listfile="$_lk_list" -v scope="pages/, journals/" "$@")
+  _lk_rc=$?
+  [ "$_lk_rc" = 0 ] || die "links failed (awk exit $_lk_rc)"
+}
+
+# links_summary NAME — "links: N in M files (newest <file>)" (Task 6's load line); needs init_run.
+links_summary() { links_run "$1" -v summary=1; }
+
+cmd_links() {
+  [ $# -ge 1 ] || die "usage: brain links <page> [--context N] [--max BYTES]"
+  _pg=$1; shift; _ctx=; _max=8192
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --context) [ $# -ge 2 ] || die "--context needs a number"; num_arg --context "$2"; _ctx=$2; shift 2 ;;
+      --max)     [ $# -ge 2 ] || die "--max needs a number";     num_arg --max "$2";     _max=$2; shift 2 ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  links_run "$_pg" -v ctx="$_ctx" -v max="$_max"
+}
+
+# cmd_rotate PAGE [--apply] — the plan for moving the oldest Session Log entries to PAGE/SessionArchive;
+# --apply moves them (cmd_rotate_apply).
+cmd_rotate() {
+  [ $# -ge 1 ] || die "usage: brain rotate <page> [--apply]"
+  _ro_pg=$1; shift; _ro_apply=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --apply) _ro_apply=1; shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  resolve_page "$_ro_pg"
+  case $PAGE_REL in
+    *___SessionArchive.md) die "cannot rotate an archive page: $PAGE_NAME" ;;
+    pages/Projects___*|pages/Tasks___*) ;;
+    *) die "rotate works on only Projects/ and Tasks/ pages: $PAGE_NAME" ;;
+  esac
+  if [ -n "$_ro_apply" ]; then cmd_rotate_apply; return; fi
+  _ro_f="$GRAPH/$PAGE_REL"
+  run_awk rotate -v rel="$PAGE_REL" -v name="$PAGE_NAME" -v nonl="$(nonl "$_ro_f")" -v mode=plan \
+    -v keepmin=5 -v target=16384 -v trigger=32768 "$_ro_f"
+  _ro_rc=$?
+  [ "$_ro_rc" = 0 ] || exit "$_ro_rc"
+}
+
+# meta_get KEY FILE — the value of a KEY=value line that rotate.awk wrote.
+meta_get() { sed -n "s/^$1=//p" "$2"; }
+
+# cmd_rotate_apply — the helper's fifth write: whole Session Log entries moved verbatim from the page
+# (PAGE_REL) to its SessionArchive, with the archive's fixed header (a new archive) and the fixed marker.
+# rotate.awk builds both files, rotcheck.awk verifies them against the originals, commit_pair writes
+# both or neither. Then the Map Remap (a separate write, so it measures the archive on disk), then a
+# check of both files: findings on moved lines are reported, never fixed.
+cmd_rotate_apply() {
+  graph_lock      # held from the checksums through the Remap
+  _ra_f="$GRAPH/$PAGE_REL"; _ra_arel="${PAGE_REL%.md}___SessionArchive.md"; _ra_af="$GRAPH/$_ra_arel"
+  # Refuse before anything moves: a second Map line would fail the Remap after the entries are gone.
+  _ra_maps=$($AWK '/^- ## / { d = ($0 == "- ## Digest"); next } d && /^[ \t]*- Map:/ { n++ } END { print n + 0 }' "$_ra_f")
+  [ "$_ra_maps" -le 1 ] || die "$PAGE_REL has $_ra_maps Map lines — run brain-doctor first"
+  _ra_sum=$(cksum < "$_ra_f")
+  if [ -f "$_ra_af" ]; then _ra_asum=$(cksum < "$_ra_af"); _ra_ain=$_ra_af; _ra_anl=$(nonl "$_ra_af")
+  else _ra_asum=absent; _ra_ain=; _ra_anl=0; fi
+  _ra_op="$RUN_DIR/rotate.page"; _ra_oa="$RUN_DIR/rotate.arch"; _ra_om="$RUN_DIR/rotate.meta"; _ra_out="$RUN_DIR/rotate.out"
+  _ra_nl=$(nonl "$_ra_f")
+  # test-only: let a mixed-indentation page, or fenced code into another unit, through the engine, so
+  # rotcheck.awk's own refusal is tested.
+  _ra_sm=
+  if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ]; then
+    case ${BRAIN_TEST_CORRUPT_ROTATE:-} in mixed|fence|afence) _ra_sm=$BRAIN_TEST_CORRUPT_ROTATE ;; esac
+  fi
+  run_awk rotate -v rel="$PAGE_REL" -v name="$PAGE_NAME" -v nonl="$_ra_nl" -v mode=apply -v skip="$_ra_sm" \
+    -v keepmin=5 -v target=16384 -v trigger=32768 -v arch="$_ra_ain" -v anonl="$_ra_anl" -v archrel="$_ra_arel" \
+    -v today="$TODAY" -v outpage="$_ra_op" -v outarch="$_ra_oa" -v outmeta="$_ra_om" "$_ra_f" > "$_ra_out"
+  _ra_rc=$?
+  [ "$_ra_rc" = 2 ] && exit 2                             # rotate.awk already named the reason
+  [ "$_ra_rc" = 0 ] || die "rotate failed on $PAGE_REL (awk exit $_ra_rc)"
+  if ! grep -q '^rotated: ' "$_ra_out"; then cat "$_ra_out"; return 0; fi     # nothing to rotate
+  [ -s "$_ra_om" ] && [ -f "$_ra_op" ] && [ -f "$_ra_oa" ] || die "rotate failed on $PAGE_REL — the engine wrote no result"
+  # test-only: a faulty engine — rotcheck.awk must refuse what it produced (tests/cases/rotate-check-*).
+  if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_CORRUPT_ROTATE:-}" ]; then
+    case $BRAIN_TEST_CORRUPT_ROTATE in
+      text)   _ra_x=$_ra_oa; _ra_sc='NR == 7 { $0 = $0 "!" }' ;;
+      indent) _ra_x=$_ra_oa; _ra_sc='NR == 7 { $0 = " " $0 }' ;;
+      page)    _ra_x=$_ra_op; _ra_sc='NR == 2 { print }' ;;
+      ins)     _ra_x=$_ra_om; _ra_sc='/^ins=/ { $0 = "ins=" (substr($0, 5) - 1) }' ;;
+      au)      _ra_x=$_ra_om; _ra_sc='/^au=/ { $0 = "au=t" }' ;;
+      nested)  _ra_x=$_ra_om; _ra_sc='/^s=/ { $0 = "s=" (substr($0, 3) + 1) }' ;;
+      undated) _ra_x=$_ra_om; _ra_sc='/^e=/ { $0 = "e=" (substr($0, 3) + 1) }' ;;
+      depth)   _ra_x=$_ra_oa; _ra_sc='NR >= 6 { $0 = "  " $0 }' ;;
+      mpos)    _ra_x=$_ra_om; _ra_sc='/^mpos=/ { $0 = "mpos=" (substr($0, 6) - 2) }' ;;
+      mixed|fence|afence) _ra_x=$_ra_om; _ra_sc= ;;  # the engine skipped its own check (skip above)
+      *)       die "unknown BRAIN_TEST_CORRUPT_ROTATE mode" ;;
+    esac
+    $AWK "$_ra_sc { print }" "$_ra_x" > "$_ra_x.c" && mv "$_ra_x.c" "$_ra_x"
+  fi
+  _ra_ab=; [ -n "$_ra_ain" ] && _ra_ab=$_ra_ain
+  _ra_ck=$(run_awk rotcheck -v nonl="$_ra_nl" -v name="$PAGE_NAME" -v today="$TODAY" \
+    -v s="$(meta_get s "$_ra_om")" -v e="$(meta_get e "$_ra_om")" -v mpos="$(meta_get mpos "$_ra_om")" \
+    -v ins="$(meta_get ins "$_ra_om")" -v lead="$(meta_get lead "$_ra_om")" -v pu="$(meta_get pu "$_ra_om")" \
+    -v au="$(meta_get au "$_ra_om")" -v pa="$_ra_op" -v ab="$_ra_ab" -v aa="$_ra_oa" "$_ra_f") || exit 2
+  _ra_d1=$(printf '%s\n' "$_ra_ck" | sed -n 's/^d1=//p'); _ra_d2=$(printf '%s\n' "$_ra_ck" | sed -n 's/^d2=//p')
+  # Baselines of both files as they are now, so the check below reports what the move added. This
+  # resets the page's save-begin baseline: rotate runs after save-finish (rotation.md), never inside a save.
+  # Staged in RUN_DIR and installed only once the move has committed: a refusal leaves them intact.
+  _ra_bd="$RUN_DIR/base"; mkdir -p "$_ra_bd"
+  BASELINE_DIR=$_ra_bd; save_baseline "$PAGE_REL"; save_baseline "$_ra_arel"; BASELINE_DIR=
+  commit_pair "$PAGE_REL" "$_ra_op" "$_ra_sum" "$_ra_d1" "$_ra_arel" "$_ra_oa" "$_ra_asum" "$_ra_d2"
+  cp "$_ra_bd"/* "$STATE_DIR/base/"
+  cat "$_ra_out"
+  archive_of
+  _ra_rep="$RUN_DIR/rotate.report"
+  digest_report "$_ra_f" > "$_ra_rep"
+  if grep -q -e '^digest: missing' -e '^digest: not applicable' "$_ra_rep"; then echo "map: no digest"
+  else
+    _ra_ms=$(cksum < "$_ra_f"); _ra_mo="$RUN_DIR/rotate.map"
+    apply_compute "$_ra_f" "$_ra_mo" \
+      || die "the entries were moved, but the Map was not remapped — fix the reason above, then run: brain digest $PAGE_NAME --apply"
+    apply_commit "$PAGE_REL" "$_ra_mo" "$_ra_ms"
+  fi
+  cmd_check "$PAGE_REL" "$_ra_arel"
+}
+
+cmd_where() {
+  [ $# -ge 1 ] || die "usage: brain where <key>[::<value>] [--page P]"
+  _wh_q=$1; shift; _wh_pg=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --page) [ $# -ge 2 ] || die "--page needs a page"; _wh_pg=$2; shift 2 ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  case $_wh_q in ''|::*) die "usage: brain where <key>[::<value>] [--page P]" ;; esac
+  _wh_list="$RUN_DIR/where.lst"
+  if [ -n "$_wh_pg" ]; then
+    resolve_page "$_wh_pg"; printf '%s\n' "$PAGE_REL" > "$_wh_list"; _wh_scope=$PAGE_REL
+  else
+    (cd "$GRAPH" && list_md) > "$_wh_list"; _wh_scope="pages/, journals/"
+  fi
+  (cd "$GRAPH" && BRAIN_WHERE=$_wh_q run_awk where -v listfile="$_wh_list" -v scope="$_wh_scope")
+  _wh_rc=$?
+  [ "$_wh_rc" = 0 ] || die "where failed (awk exit $_wh_rc)"
 }
 
 cmd_journal() {
@@ -598,7 +913,7 @@ validate_text() {
       || die "lint failed on the $_vt_l"
   else
     graph_lists
-    (cd "$_vt_d" && run_awk lint -v listfile=list -v pagesfile="$PAGES_LST" -v propsfile="$PROPS_LST" -v countfile=cnt) \
+    (cd "$_vt_d" && run_awk lint -v listfile=list -v pagesfile="$PAGES_LST" -v vocabfile="$LIB/properties.txt" -v countfile=cnt) \
       > "$_vt_d/out" || die "lint failed on the $_vt_l"
   fi
   [ "$(cut -f1 "$_vt_d/cnt")" = 1 ] || die "lint failed on the $_vt_l — the engine did not lint it"
@@ -716,7 +1031,22 @@ cmd_load() {
   if [ "${1:-}" = --mode ]; then [ $# -ge 2 ] || die "--mode needs digest|full"; _ld_mode=$2; shift 2; fi
   [ $# -eq 0 ] || die "unknown option: $1"
   case $_ld_mode in digest|full) ;; *) die "--mode must be digest or full" ;; esac
-  resolve_page "$_ld_pg"; archive_of
+  RESOLVE_SOFT=1
+  if ! resolve_page "$_ld_pg"; then
+    RESOLVE_SOFT=
+    _ld_id=$TASK_ID
+    printf 'brain: no task page: Tasks/%s\n' "$_ld_id" >&2
+    printf '  %s\n' "$(links_summary "Tasks/$_ld_id")" >&2
+    # No offer when a page differing only by case exists (a case-sensitive FS missed it).
+    if ! (cd "$GRAPH" && list_md) | grep -i -q "^pages/Tasks___$_ld_id\.md\$"; then
+      printf '  offer: create Tasks/%s\n' "$_ld_id" >&2
+    fi
+    ls "$GRAPH/pages" 2>/dev/null | sed 's#\.md$##; s#___#/#g' | grep -i -F -- "$_ld_id" \
+      | head -n 5 | sed 's/^/  did you mean: /' >&2
+    exit 2
+  fi
+  RESOLVE_SOFT=
+  archive_of
   _ld_rel=$PAGE_REL; _ld_name=$PAGE_NAME
   echo "== info"; cmd_info
   echo "== digest"; _ld_out="$RUN_DIR/load-digest.out"
@@ -784,6 +1114,7 @@ cmd_save_begin() {
   cmd_sections "$_sb_rel" --baseline pages/Index.md "$_sb_journal" "$@" > "$_sb_tab"; cat "$_sb_tab"
   PAGE_REL=$_sb_rel; PAGE_NAME=$_sb_name; archive_of
   echo "== digest"; digest_report "$GRAPH/$_sb_rel"
+  echo "== open"; run_awk open -v nonl="$(nonl "$GRAPH/$_sb_rel")" -v today="$TODAY" "$GRAPH/$_sb_rel" || die "open failed on $_sb_rel"
   echo "== session-log"; _sb_r2=0
   if [ -z "$(table_bytes "$_sb_tab" 'Session Log')" ]; then echo "session-log: none"
   else cmd_read_tail tail "$_sb_rel" "Session Log" --entries 1 --max 4096; _sb_r2=$?; fi
@@ -934,7 +1265,7 @@ manifest_fresh() {
 
 cmd_status() {
   _list="$RUN_DIR/status.lst"
-  (cd "$GRAPH" && ls pages/Projects___*.md pages/Tasks___*.md 2>/dev/null) | grep -v '___SessionArchive\.md$' > "$_list"
+  (cd "$GRAPH" && list_md) | grep -E '^pages/(Projects|Tasks)___' | grep -v '___SessionArchive\.md$' > "$_list"
   (cd "$GRAPH" && run_awk status -v listfile="$_list" -v today="$TODAY")
   _rc=$?
   [ "$_rc" = 0 ] || die "status failed (awk exit $_rc)"
@@ -974,6 +1305,9 @@ case $cmd in
   lint)              resolve_graph; init_run; cmd_lint "$@" ;;
   check)             resolve_graph; init_run; cmd_check "$@" ;;
   search)            resolve_graph; init_run; cmd_search "$@" ;;
+  links)             resolve_graph; init_run; cmd_links "$@" ;;
+  where)             resolve_graph; init_run; cmd_where "$@" ;;
+  rotate)            resolve_graph; init_run; cmd_rotate "$@" ;;
   journal)           resolve_graph; init_run; cmd_journal "$@" ;;
   activity)          resolve_graph; init_run; cmd_activity "$@" ;;
   status)            resolve_graph; init_run; cmd_status ;;
@@ -981,12 +1315,13 @@ case $cmd in
   save-begin)        resolve_graph; init_run; cmd_save_begin "$@" ;;
   save-finish)       resolve_graph; init_run; cmd_save_finish "$@" ;;
   # Test-only arms: each new writer and the validator alone (tests/cases/sessions-*, index-*, validate-*).
-  _write-sessions|_write-index|_validate)
+  _write-sessions|_write-index|_validate|_links-summary)
     [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] || die "unknown command: $cmd (try: brain help)"
     resolve_graph; init_run
     case $cmd in
       _write-sessions) write_sessions "$1" "$2" ;;
       _write-index)    write_index "$1" "$2" ;;
+      _links-summary)  links_summary "$1" ;;
       _validate)       validate_text "$1" "$2" "$3" || exit 1 ;;
     esac ;;
   # --- dispatch end ---

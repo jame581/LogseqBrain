@@ -10,7 +10,7 @@ BEGIN {
   H["jira-markup"]        = "put the Jira draft verbatim in a fenced code block under a one-line pointer bullet"
   H["malformed-property"] = "key: -> key:: in the page-top property block only; inline, ask the user"
   H["broken-link"]        = "the target page does not exist: fix a typo, or keep it as a deliberate forward link"
-  H["new-property-key"]   = "reuse an existing key (next-action::, open-questions::) or write it as prose"
+  H["unknown-property-key"] = "use a key from skills/_shared/properties.md (a synonym is named in the finding), or write it as prose"
   H["missing-digest"]     = "a Map-less digest: brain digest <page> --apply; no digest: offer a rebuild (digest.md)"
   H["stale-digest"]       = "suggest a rebuild from source (digest.md); never rebuild unconfirmed"
   H["stale-map"]          = "brain digest <page> --apply; never hand-edit the Map"
