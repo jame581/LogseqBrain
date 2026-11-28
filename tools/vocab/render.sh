@@ -5,8 +5,11 @@
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 LC_ALL=C; export LC_ALL
 awk -F '\t' '
+  # A raw | inside a cell (active|paused|done) would split the column: escape it.
+  function esc(s) { gsub(/\|/, "\\|", s); return s }
   /^#/ || NF == 0 { next }
-  $1 == "key" { K[++nk] = sprintf("| `%s::` | %s | %s | %s |", $2, $3, ($4 == "legacy" ? "legacy (accepted, never written)" : "written"), $5) }
+  $1 == "key" { K[++nk] = sprintf("| `%s::` | %s | %s | %s |", $2, $3, ($4 == "legacy" ? "legacy (accepted, never written)" : "written"), esc($5)) }
+  $1 == "pre" { K[++nk] = sprintf("| `%s*::` (any key starting `%s`) | %s | %s | %s |", $2, $2, $3, ($4 == "legacy" ? "legacy (accepted, never written)" : "written"), esc($5)) }
   $1 == "syn" { S[++ns] = sprintf("| `%s::` | `%s::` |", $2, $3) }
   END {
     print "| Key | Where | State | Meaning |"

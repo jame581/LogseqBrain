@@ -12,7 +12,7 @@ One key per meaning, so a property query finds every instance. These are all the
 | Key | Where | State | Meaning |
 |---|---|---|---|
 | `type::` | page-top | written | page kind: project, task, decision log, index |
-| `status::` | page-top | written | lifecycle state (project active|paused|done, task active|blocked|done) |
+| `status::` | page-top | written | lifecycle state (project active\|paused\|done, task active\|blocked\|done) |
 | `task::` | page-top | written | task an archive page belongs to |
 | `created::` | page-top | written | creation date, yyyy-MM-dd |
 | `last-updated::` | page-top | written | date of the last save, yyyy-MM-dd |
@@ -40,7 +40,7 @@ One key per meaning, so a property query finds every instance. These are all the
 | `related-tickets::` | session | written | tickets a session touched |
 | `open-questions::` | session | written | questions a session left open |
 | `commits::` | session | written | commits a session made |
-| `status::` | plan | written | lifecycle state (project active|paused|done, task active|blocked|done) |
+| `status::` | plan | written | lifecycle state (project active\|paused\|done, task active\|blocked\|done) |
 | `estimate::` | plan | written | plan estimate |
 | `task-folder::` | plan | written | folder holding the full task plan |
 | `summary::` | plan | written | one-line plan summary |
