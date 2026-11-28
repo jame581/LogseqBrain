@@ -75,7 +75,7 @@ Then say **"init brain"** to set up the graph structure, and **"init brain proje
 - Updates Meta.md when new user preferences are discovered
 - Jira comment drafts are stored verbatim in fenced code blocks
 - Every save ends with one helper call that writes the journal's `## Sessions` bullet, the `Index.md` one-liner and the digest Map, then checks every file the save touched for format problems before it logs the save. The text it writes itself is checked first: a refusal writes none of it and says what to fix
-- Seeds and updates task `status::` as work progresses, and suggests Session Log rotation to a `SessionArchive` page once a project page grows past 64 KB / 40 entries
+- Seeds and updates task `status::` as work progresses, and suggests Session Log rotation to a `SessionArchive` page once a project or task page grows past 32 KB (the helper moves the entries verbatim)
 - Refreshes the project's `Index.md` one-liner and the page's digest on every save, so the cheap-recall surface never goes stale; a page without a digest gets one on its first save
 
 **brain-status** — Quick dashboard of all projects.

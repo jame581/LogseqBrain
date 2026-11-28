@@ -2,6 +2,16 @@
 
 ## Shipped
 
+### v0.13.0 — Graph policy (in release)
+- Task-first entry: load by Jira task ID (`brain where`, with an offer to create the page when none exists), a task-page template, and a minimal task stub from brain-save. `_shared/task-pages.md` holds the rules.
+- Size-based Session Log rotation for project and task pages through `brain rotate [--apply]`: the helper's fifth write kind, which moves whole entries verbatim between a page and its `SessionArchive` page (two-file verified commit, refusals). Rotation runs after `save-finish`.
+- Property vocabulary: `lib/properties.txt` is the single list, `unknown-property-key` replaces `new-property-key`, and brain-doctor offers property pages, with ranked stubs and synonym fixes (`_shared/properties.md`).
+- brain-save re-checks stale `open::` items (`== open` in `save-begin`), has a `status::` path for project pages, and offers a missing task page.
+- brain-load: matching over Projects and Tasks, task-page fallback when there is no digest, task staleness wording. New read-only `brain links` and `brain where`.
+- Helper review fixes: H4 (cap judged with the recomputed Map), H5 (Map before a child fence), H8 (UTF-8 BOM), H9 (byte-level write check), H10 (numeric arguments validated), `list_md` for large graphs, a sweep of stale `run.*` files. The golden harness gained `skip.sh`, `expected.exit any` and an enforced `post.sh`.
+- New eval cases: `load-task-missing`, `task-create`, `save-open-check`, `rotate-size`.
+- See `docs/superpowers/specs/2026-11-28-v0.13.0-design.md`; the cost baseline for v0.13.1 is annotated at its end.
+
 ### v0.12.2 — Directory review fix and safety fixes
 - The helper's property-key list is renamed (`keys.lst` → `props.lst`) so the plugin directory's credential check no longer mistakes it for a secret.
 - The helper's writers take a per-graph lock: two sessions loading or saving at once used to lose a journal line (1 of 8 parallel writes landed).
@@ -104,14 +114,11 @@
 - Save/load cycle against a Logseq graph
 - Initial graph layout (`pages/`, `journals/`, `Index.md`, `Meta.md`)
 
-## Current — v0.13.0: Graph policy (not started)
+## Current — v0.13.1: measured trim
 
-- Task-first entry: stub task pages, and loading by Jira ID.
-- Size-based Session Log rotation, and rotation for task pages.
-- A property vocabulary and the `:property-pages/enabled?` setting.
-- Re-checking stale `open::` items on save.
-- The deferred findings of the 2026-11-27 review (`docs/superpowers/plans/2026-11-27-v0.13.0-review-backlog.md`): task-page fallbacks, missing actions, trigger tightening, prose cleanup, helper minors.
-- After v0.12.0 ships, about two weeks of real use: rerun `tools/measure/cost.py` against the v0.11.0 real-use baseline (load median 12 calls, save 21.5).
+- The instruction trim, judged by `tools/measure/cost.py` against the baseline annotated in the v0.13.0 spec (save: 9 calls, 24.5 KB of instructions; load: 10 calls, 36.2 KB). Cut only what the numbers support: unused templates, duplicated decision format, `logseq-format.md` line 11.
+- The rest of `docs/superpowers/plans/2026-11-27-v0.13.0-review-backlog.md`, items marked "→ v0.13.1": S7 (`load brain` reads), S8 (trigger tightening), S10, S11, S12's `==` block item, S13, S14, S15, S16, the robustness items, and the remaining helper suggestions and test gaps.
+- Run the eval suite on the trimmed prose before release.
 
 ## Future — OG (markdown)
 
