@@ -1,5 +1,6 @@
 # properties.txt: the one source of the property vocabulary (lint.awk reads it; properties.md is rendered from it).
 # key<TAB>scope<TAB>state<TAB>meaning   scope: page-top|session|plan|decision|logseq|any   state: write|legacy
+# pre<TAB>prefix<TAB>scope<TAB>state<TAB>meaning   (every key starting with prefix)
 # syn<TAB>alias<TAB>canonical
 key	type	page-top	write	page kind: project, task, decision log, index
 key	status	page-top	write	lifecycle state (project active|paused|done, task active|blocked|done)
@@ -49,6 +50,27 @@ key	template-including-parent	logseq	write	Logseq: template keeps parent block
 key	public	logseq	write	Logseq: publish flag
 key	filters	logseq	write	Logseq: graph view filters
 key	exclude-from-graph-view	logseq	write	Logseq: hide from graph view
+key	background-color	logseq	write	Logseq: block highlight color
+key	created-at	logseq	write	Logseq: block creation timestamp
+key	updated-at	logseq	write	Logseq: block update timestamp
+key	last-modified-at	logseq	write	Logseq: last modification timestamp
+key	custom-id	logseq	write	Logseq: custom block ID
+key	query-table	logseq	write	Logseq: query shown as a table
+key	query-properties	logseq	write	Logseq: query table columns
+key	query-sort-by	logseq	write	Logseq: query table sort column
+key	query-sort-desc	logseq	write	Logseq: query table sort order
+key	ls-type	logseq	write	Logseq: PDF annotation block
+key	hl-type	logseq	write	Logseq: PDF highlight kind
+key	hl-page	logseq	write	Logseq: PDF highlight page
+key	hl-stamp	logseq	write	Logseq: PDF area highlight stamp
+key	hl-color	logseq	write	Logseq: PDF highlight color
+key	card-last-interval	logseq	write	Logseq: flashcard review state
+key	card-repeats	logseq	write	Logseq: flashcard review state
+key	card-ease-factor	logseq	write	Logseq: flashcard review state
+key	card-next-schedule	logseq	write	Logseq: flashcard review state
+key	card-last-reviewed	logseq	write	Logseq: flashcard review state
+key	card-last-score	logseq	write	Logseq: flashcard review state
+pre	logseq.	logseq	write	Logseq: namespaced built-ins (logseq.order-list-type, logseq.color, …)
 syn	blockers	blocked-by
 syn	blocks	blocked-by
 syn	files-touched	files-modified

@@ -16,7 +16,7 @@ Not shipped, and no skill reads this file. The helper implements these detection
 
 ## `unknown-property-key`
 
-- **detection:** `brain lint` → `unknown-property-key`: a `key::` not in `lib/properties.txt` (the `PROPC == 1` used-once test is gone; a key used twice still fires). `vocabfile` unset (the activity path) skips the rule. With `:property-pages/enabled? true`, every key becomes a Logseq page: 80 on the live graph on 2026-09-11, many of them one-offs.
+- **detection:** `brain lint` → `unknown-property-key`: a `key::` not in `lib/properties.txt` (its `key` lines, or a `pre` line's prefix such as `logseq.`) (the `PROPC == 1` used-once test is gone; a key used twice still fires). `vocabfile` unset (the activity path) skips the rule. With `:property-pages/enabled? true`, every key becomes a Logseq page: 80 on the live graph on 2026-09-11, many of them one-offs.
 
 ## `missing-digest`
 

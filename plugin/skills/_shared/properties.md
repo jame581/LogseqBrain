@@ -59,6 +59,27 @@ One key per meaning, so a property query finds every instance. These are all the
 | `public::` | logseq | written | Logseq: publish flag |
 | `filters::` | logseq | written | Logseq: graph view filters |
 | `exclude-from-graph-view::` | logseq | written | Logseq: hide from graph view |
+| `background-color::` | logseq | written | Logseq: block highlight color |
+| `created-at::` | logseq | written | Logseq: block creation timestamp |
+| `updated-at::` | logseq | written | Logseq: block update timestamp |
+| `last-modified-at::` | logseq | written | Logseq: last modification timestamp |
+| `custom-id::` | logseq | written | Logseq: custom block ID |
+| `query-table::` | logseq | written | Logseq: query shown as a table |
+| `query-properties::` | logseq | written | Logseq: query table columns |
+| `query-sort-by::` | logseq | written | Logseq: query table sort column |
+| `query-sort-desc::` | logseq | written | Logseq: query table sort order |
+| `ls-type::` | logseq | written | Logseq: PDF annotation block |
+| `hl-type::` | logseq | written | Logseq: PDF highlight kind |
+| `hl-page::` | logseq | written | Logseq: PDF highlight page |
+| `hl-stamp::` | logseq | written | Logseq: PDF area highlight stamp |
+| `hl-color::` | logseq | written | Logseq: PDF highlight color |
+| `card-last-interval::` | logseq | written | Logseq: flashcard review state |
+| `card-repeats::` | logseq | written | Logseq: flashcard review state |
+| `card-ease-factor::` | logseq | written | Logseq: flashcard review state |
+| `card-next-schedule::` | logseq | written | Logseq: flashcard review state |
+| `card-last-reviewed::` | logseq | written | Logseq: flashcard review state |
+| `card-last-score::` | logseq | written | Logseq: flashcard review state |
+| `logseq.*::` (any key starting `logseq.`) | logseq | written | Logseq: namespaced built-ins (logseq.order-list-type, logseq.color, …) |
 
 | Synonym | Use instead |
 |---|---|

@@ -96,10 +96,16 @@ function lint_file(f,   i, inf, t, m1, m2, j, nx, tok, pv, cls, rest, pos, e, tg
 
     if (match(t, /^[ \t]*(- )?[A-Za-z0-9_][A-Za-z0-9_.-]*:: /)) {
       k = substr(t, 1, RLENGTH - 3); sub(/^[ \t]*(- )?/, "", k); k = tolower(k)
-      if (vocabfile != "" && !(k in VKEY))
+      if (vocabfile != "" && !(k in VKEY) && !vpre(k))
         emit(i, "unknown-property-key", "warn", k ":: is not in the vocabulary" ((k in VSYN) ? " → use " VSYN[k] "::" : ""))
     }
   }
+}
+
+# 1 when key k starts with a vocabulary prefix (a pre line: logseq.*).
+function vpre(k,   j) {
+  for (j = 1; j <= NVP; j++) if (substr(k, 1, length(VPRE[j])) == VPRE[j]) return 1
+  return 0
 }
 
 BEGIN {
@@ -108,10 +114,13 @@ BEGIN {
   TAGLINK = "#\\[\\[[^]]*\\]\\]"
   HEADRE = "^(- )?#+ "
   if (pagesfile != "") while ((getline ln < pagesfile) > 0) PAGES[ln] = 1
-  # The property vocabulary (lib/properties.txt): key<TAB>scope<TAB>state<TAB>meaning, syn<TAB>alias<TAB>canonical.
+  # The property vocabulary (lib/properties.txt): key<TAB>scope<TAB>state<TAB>meaning,
+  # pre<TAB>prefix<TAB>scope<TAB>state<TAB>meaning, syn<TAB>alias<TAB>canonical.
+  NVP = 0
   if (vocabfile != "") while ((getline ln < vocabfile) > 0) {
     nv = split(ln, vf, "\t")
     if (vf[1] == "key" && nv >= 2) VKEY[vf[2]] = 1
+    else if (vf[1] == "pre" && nv >= 2 && vf[2] != "") VPRE[++NVP] = vf[2]
     else if (vf[1] == "syn" && nv >= 3) VSYN[vf[2]] = vf[3]
   }
   if (addedfile != "") { CHECK = 1; while ((getline ln < addedfile) > 0) ADDED[ln + 0] = 1 }
