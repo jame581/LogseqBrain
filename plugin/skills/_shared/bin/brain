@@ -210,22 +210,38 @@ guard_rel() {
   esac
 }
 
-PAGE_REL=; PAGE_NAME=
+# is_task_id NAME — 0 when NAME is a bare task ID (ABC-12) or Tasks/<id>; sets TASK_ID (upper-cased).
+TASK_ID=
+is_task_id() {
+  TASK_ID=
+  _ti=${1#Tasks/}
+  if printf '%s' "$_ti" | grep -Eq '^[A-Za-z][A-Za-z0-9]*-[0-9]+$'; then
+    TASK_ID=$(printf '%s' "$_ti" | tr 'a-z' 'A-Z'); return 0
+  fi
+  return 1
+}
+
+PAGE_REL=; PAGE_NAME=; RESOLVE_SOFT=
 resolve_page() {
-  _p=$1
+  _p=$1; PAGE_REL=; PAGE_NAME=
   case $_p in
     *.md) _rel=$(rel_of "$_p"); guard_rel "$_rel" ;;
+    Tasks/*) if is_task_id "$_p"; then _rel="pages/Tasks___$TASK_ID.md"
+             else _rel="pages/$(printf '%s' "$_p" | sed 's#/#___#g').md"; fi ;;
     *)    _rel="pages/$(printf '%s' "$_p" | sed 's#/#___#g').md" ;;
   esac
   if [ ! -f "$GRAPH/$_rel" ]; then
     case $_p in
       */*|*.md) ;;
-      *) for _pre in Projects___ Tasks___; do
-           if [ -f "$GRAPH/pages/$_pre$_p.md" ]; then _rel="pages/$_pre$_p.md"; break; fi
+      *) is_task_id "$_p" || TASK_ID=$_p
+         for _pre in Projects___ Tasks___; do
+           _try=$_p; [ "$_pre" = Tasks___ ] && _try=$TASK_ID
+           if [ -f "$GRAPH/pages/$_pre$_try.md" ]; then _rel="pages/$_pre$_try.md"; break; fi
          done ;;
     esac
   fi
   if [ ! -f "$GRAPH/$_rel" ]; then
+    if [ -n "$RESOLVE_SOFT" ] && is_task_id "$_p"; then return 1; fi
     printf 'brain: page not found: %s\n' "$_p" >&2
     _slug=$(printf '%s' "$_p" | sed 's#\.md$##; s#___#/#g; s#.*/##')
     ls "$GRAPH/pages" 2>/dev/null | sed 's#\.md$##; s#___#/#g' | grep -i -F -- "$_slug" \
@@ -805,7 +821,22 @@ cmd_load() {
   if [ "${1:-}" = --mode ]; then [ $# -ge 2 ] || die "--mode needs digest|full"; _ld_mode=$2; shift 2; fi
   [ $# -eq 0 ] || die "unknown option: $1"
   case $_ld_mode in digest|full) ;; *) die "--mode must be digest or full" ;; esac
-  resolve_page "$_ld_pg"; archive_of
+  RESOLVE_SOFT=1
+  if ! resolve_page "$_ld_pg"; then
+    RESOLVE_SOFT=
+    _ld_id=$TASK_ID
+    printf 'brain: no task page: Tasks/%s\n' "$_ld_id" >&2
+    printf '  %s\n' "$(links_summary "Tasks/$_ld_id")" >&2
+    # No offer when a page differing only by case exists (a case-sensitive FS missed it).
+    if ! (cd "$GRAPH" && list_md) | grep -i -q "^pages/Tasks___$_ld_id\.md\$"; then
+      printf '  offer: create Tasks/%s\n' "$_ld_id" >&2
+    fi
+    ls "$GRAPH/pages" 2>/dev/null | sed 's#\.md$##; s#___#/#g' | grep -i -F -- "$_ld_id" \
+      | head -n 5 | sed 's/^/  did you mean: /' >&2
+    exit 2
+  fi
+  RESOLVE_SOFT=
+  archive_of
   _ld_rel=$PAGE_REL; _ld_name=$PAGE_NAME
   echo "== info"; cmd_info
   echo "== digest"; _ld_out="$RUN_DIR/load-digest.out"
