@@ -23,11 +23,11 @@ description: >
 
 ## Loading a project
 
-1. **One call: `brain load <name>`.** Pass the user's words as-is. Don't list the graph first. On `page not found`, offer its `did you mean:` lines. Only when there are none, follow `references/matching.md`. On `no task page:` (exit 2), quote its `links:` line and ask *"No page for <ID> yet (N links in M files). Create one?"*. On yes follow `skills/_shared/task-pages.md`; on no, offer to read the linking pages instead (`brain links Tasks/<ID> --context 1`). Never create it unasked.
+1. **One call: `brain load <name>`.** Pass the user's words as-is. Don't list the graph first. On `page not found`, offer its `did you mean:` lines. Only when there are none, follow `references/matching.md`. On `no task page:` (exit 2): present any `did you mean:` lines first (offer, don't accept). Only when its `offer: create Tasks/<ID>` line is printed, quote the `links:` line and ask *"No page for <ID> yet (N links in M files). Create one?"*. No `offer:` line means a page exists under another case: offer that page, never a new one. On yes follow `skills/_shared/task-pages.md`; on no, offer to read the linking pages instead (`brain links Tasks/<ID> --context 1`). Never create it unasked.
 2. **Read its blocks:**
    - `map: stale` or `missing`: say so, and state coverage from `computed:`. Read-only: suggest a save, never write.
    - `drift:` over 30 days: suggest a rebuild (`skills/_shared/digest.md`), never unprompted.
-   - `staleness:` `aging`: "Note: last updated N days ago." `stale` (a blocked task too): "⚠ This project hasn't been updated in N days. Context may be outdated — verify before acting on it." `abandoned`: "This project is marked active but hasn't been touched in N days. Want to update it or mark it paused?" `(no valid last-updated)`: suggest a brain-save to set one. `fresh` and `exempt`: say nothing.
+   - `staleness:` `aging`: "Note: last updated N days ago." `stale` / `abandoned`: for a project use the wording in `skills/_shared/staleness.md`'s project rows; for a task page (`Tasks___` path, `type:: task`) use its task rows. `(no valid last-updated)`: suggest a brain-save to set one. `fresh` and `exempt`: say nothing.
    - `== journal`: today's notes on the page. Quote its coverage line.
    - `digest: missing`: take the **fallback**. `digest: not applicable`: not a project page; read it with bounded `brain read` / `brain tail`.
    - `== activity`: already logged; don't log again.

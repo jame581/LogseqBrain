@@ -1,6 +1,6 @@
-# Project-Name Fuzzy Matching
+# Page-Name Fuzzy Matching
 
-When the user says "load X", `brain-load` must find the project page that best matches X.
+When the user says "load X", `brain-load` must find the project or task page that best matches X.
 
 ## Algorithm
 
@@ -13,11 +13,11 @@ When the user says "load X", `brain-load` must find the project page that best m
    3. **Normalized fuzzy:** strip all spaces, hyphens, and underscores from BOTH the user input and each project name, then compare lowercased versions. Example: `chivalric quest` → `chivalricquest` matches `ChivalricQuest` → `chivalricquest`.
    4. **Substring (normalized):** the lowercased, normalized user input is contained within a lowercased, normalized project name. Example: `quest` matches `ChivalricQuest`.
 
-3. **No match:** list all available project names and ask the user to pick.
+3. **No match:** list all available project and task names and ask the user to pick.
 
-4. **Multiple matches at the substring step:** list the candidates and ask the user to pick.
+4. **Multiple matches at the substring step**, or a project and a task sharing one name: list the candidates (`Projects/…`, `Tasks/…`) and ask the user to pick.
 
-5. **No projects exist at all:** tell the user "No projects in the brain yet. Use 'init brain project [name]' to create one."
+5. **No projects or tasks exist at all:** tell the user "No projects in the brain yet. Use 'init brain project [name]' to create one."
 
 ## Notes
 
