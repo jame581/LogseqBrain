@@ -1,7 +1,10 @@
-# rotate.awk — `brain rotate`.  -v rel=REL -v name=PAGENAME -v nonl=0|1 -v mode=plan
+# rotate.awk — `brain rotate`.  -v rel=REL -v name=PAGENAME -v nonl=0|1 -v mode=plan|apply
 #   -v keepmin=5 -v target=16384 -v trigger=32768
-# mode=plan prints the dry-run plan and writes nothing. (mode=apply is added beside it, reusing
-# rot_entries() and rot_cut().)
+#   apply also: -v arch=FILE|"" (the existing archive) -v anonl=0|1 -v archrel=REL -v today=yyyy-MM-dd
+#               -v outpage=FILE -v outarch=FILE -v outmeta=FILE
+# mode=plan prints the dry-run plan and writes nothing. mode=apply writes the would-be page and archive
+# to outpage/outarch, the move's parameters to outmeta (for rotcheck.awk), and prints the `rotated:`
+# line; it writes nothing when there is nothing to rotate (the plan's reason is printed instead).
 # Entry: a top-level child of ## Session Log (the minimum bullet indent in the section) whose text starts
 # yyyy-MM-dd, plus every following line up to the next top-level bullet — fenced blocks included, a fence
 # line never starts an entry. The moved entries are one contiguous run of the oldest dated entries, ending
@@ -18,6 +21,8 @@ function rot_section(   k, n) {
     printf "brain: %s has %d ## Session Log sections — cannot rotate\n", rel, n > "/dev/stderr"
     exit 2
   }
+  # A CRLF page gets CRLF template lines (marker, archive header): the moved lines keep their own.
+  CRS = (L[SL[SK]] ~ /\r$/) ? "\r" : ""
 }
 
 # TOPLEAD = leading whitespace of a top-level bullet; IUNIT = the indent unit. Fills EN (dated entries), ES[e]/EE[e] (first/last line), EBY[e] (bytes), EDATE[e]; TOPLEAD, IUNIT; MARKER (1 when a top-level "Older entries:" bullet links the archive); BREAK (line of the first undated
@@ -57,7 +62,7 @@ function rot_entries(   i, t, minind, lead, cur, seen, ind, link, d, unit_set, c
 # (section bytes now), AFTER (section bytes after the move), MOVED (bytes moved).
 function rot_cut(   marker, maxm) {
   SIZE = lbytes(SL[SK]) + SB[SK]
-  marker = MARKER ? 0 : length(TOPLEAD) + length("- Older entries: " "[[" name "/SessionArchive]]") + 1
+  marker = MARKER ? 0 : length(TOPLEAD) + length("- Older entries: " "[[" name "/SessionArchive]]") + length(CRS) + 1
   maxm = EN - keepmin; if (maxm < 0) maxm = 0
   if (RUN < maxm) maxm = RUN
   CUT = 0; MOVED = 0; AFTER = SIZE + marker
@@ -76,9 +81,103 @@ function rot_plan(   e) {
   exit 0
 }
 
+# Leading whitespace as t (tab) / s (space), for passing to rotcheck.awk.
+function ws_enc(w) { gsub(/\t/, "t", w); gsub(/ /, "s", w); return w }
+
+function rep(u, n,   o) { o = ""; while (n-- > 0) o = o u; return o }
+
+# The moved line s with its leading whitespace converted from the page's unit IUNIT to the archive's AU:
+# each whole IUNIT width (tab = 2 columns, as indent_w counts) becomes one AU, a remainder stays spaces.
+function reindent(s,   w, rest, uw, lv) {
+  if (!CONV) return s
+  rest = s; sub(/^[ \t]+/, "", rest)
+  w = indent_w(s); uw = indent_w(IUNIT); lv = int(w / uw)
+  return rep(AU, lv) rep(" ", w - lv * uw) rest
+}
+
+# Reads the existing archive into A[1..NA]; sets INS (its ## Archived Session Log section's last line)
+# and AU (that section's indent unit; IUNIT when it holds no bullet) and CONV (1 when they differ).
+function rot_archive(   i, inf, hk, n, t, minind, ind, top, child, lead) {
+  NA = 0
+  while ((getline t < arch) > 0) A[++NA] = t
+  close(arch)
+  inf = 0; n = 0; hk = 0; INS = 0
+  for (i = 1; i <= NA; i++) {
+    if (is_fence_line(A[i])) { AF[i] = 1; inf = !inf; continue }
+    AF[i] = inf
+    if (inf || heading_text(A[i]) == "") continue
+    if (hk && !INS) INS = i - 1
+    if (heading_text(A[i]) == "Archived Session Log") { n++; if (!hk) hk = i }
+  }
+  if (n == 0) { printf "brain: %s has no ## Archived Session Log\n", archrel > "/dev/stderr"; exit 2 }
+  if (n > 1) { printf "brain: %s has %d ## Archived Session Log sections — cannot rotate\n", archrel, n > "/dev/stderr"; exit 2 }
+  if (!INS) INS = NA
+  minind = -1; top = ""; child = ""
+  for (i = hk + 1; i <= INS; i++) {
+    t = cr(A[i])
+    if (AF[i] || t !~ /^[ \t]*- /) continue
+    ind = indent_w(t)
+    if (minind < 0 || ind < minind) minind = ind
+  }
+  for (i = hk + 1; i <= INS; i++) {
+    t = cr(A[i])
+    if (AF[i] || t !~ /^[ \t]*- /) continue
+    lead = t; sub(/- .*$/, "", lead)
+    if (indent_w(t) == minind) { if (top == "") top = lead }
+    else if (child == "") child = lead
+  }
+  if (top != "") AU = top
+  else if (child != "") AU = (child ~ /^\t/) ? "\t" : child
+  else AU = IUNIT
+  CONV = (AU != IUNIT)
+}
+
+# rout(line) buffers one output line; rflush(FILE, nl) writes the buffer to FILE, the last line without
+# a newline when nl is 1 (so a file's final-newline status is kept).
+function rout(s) { O[++NO] = s }
+function rflush(f, nl,   i) {
+  for (i = 1; i <= NO; i++) printf "%s%s", O[i], ((i == NO && nl) ? "" : "\n") > f
+  close(f); NO = 0
+}
+
+function rot_apply(   i, s, e, m) {
+  if (SIZE <= trigger + 0) { print "plan: nothing to rotate (under trigger)"; exit 0 }
+  if (EN <= keepmin + 0) { printf "plan: nothing to rotate (only %d dated entries)\n", EN; exit 0 }
+  if (CUT < 1) { print "plan: nothing to rotate (no entry can move)"; exit 0 }
+  s = ES[1]; e = EE[CUT]
+  CONV = 0; AU = IUNIT; INS = -1
+  if (arch != "") rot_archive()
+  m = MARKER ? 0 : SL[SK]
+  # The page: everything but lines s..e, plus the marker as the Session Log's first child.
+  NO = 0
+  for (i = 1; i <= N; i++) {
+    if (i >= s && i <= e) continue
+    rout(L[i])
+    if (i == m) rout(TOPLEAD "- Older entries: [[" name "/SessionArchive]]" CRS)
+  }
+  rflush(outpage, nonl + 0)
+  # The archive: the header (a new one) or its lines through INS, the moved lines, then the rest.
+  NO = 0
+  if (arch == "") {
+    rout("type:: session-archive" CRS)
+    rout(((name ~ /^Tasks\//) ? "task:: [[" : "project:: [[") name "]]" CRS)
+    rout("created:: " today CRS)
+    rout("- ## Archived Session Log" CRS)
+    rout(TOPLEAD "- _Entries rotated from [[" name "]] by brain-save._" CRS)
+  } else for (i = 1; i <= INS; i++) rout(A[i])
+  for (i = s; i <= e; i++) rout(reindent(L[i]))
+  if (arch != "") for (i = INS + 1; i <= NA; i++) rout(A[i])
+  rflush(outarch, (arch != "") ? anonl + 0 : 0)
+  printf "s=%d\ne=%d\nmpos=%d\nins=%d\nlead=%s\npu=%s\nau=%s\n", s, e, m, INS, ws_enc(TOPLEAD), ws_enc(IUNIT), ws_enc(AU) > outmeta
+  close(outmeta)
+  printf "rotated: %d %s, %s → %s; kept %d (%s)\n", CUT, ((CUT == 1) ? "entry" : "entries"), hb(MOVED), archrel, EN - CUT, hb(AFTER)
+  exit 0
+}
+
 END {
   NONL = nonl; scan(); rot_section(); rot_entries(); rot_cut()
   if (mode == "plan") rot_plan()
+  if (mode == "apply") rot_apply()
   printf "brain: rotate mode not implemented: %s\n", mode > "/dev/stderr"
   exit 2
 }

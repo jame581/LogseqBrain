@@ -39,7 +39,8 @@ usage: brain <command> [args] [--graph DIR]
   search <term> [--page P] [--section S] [--context N]
   links <page> [--context N] [--max B]  backlinks and mentions of a page, count first
   where <key>[::<value>] [--page P]     property lines (key:: value) across the graph, count first
-  rotate <page> [--apply]               plan moving old Session Log entries to <page>/SessionArchive
+  rotate <page> [--apply]               plan moving old Session Log entries to <page>/SessionArchive;
+                                        --apply moves them (both files or neither), remaps, checks
   journal <page> [--date yyyy-MM-dd]    that page's mentions in a journal, shrunk to ~2 KB
   check <file…>                         lint lines added since each file's baseline
   lint [--all | <file…>]                every rule over whole files
@@ -119,7 +120,27 @@ now_hm() { printf '%s\n' "${BRAIN_NOW:-$(date +%H:%M)}"; }
 # State directory, run directory and today's date: resolved once, here in the main shell.
 # Resolved inside $( ) instead, a die would exit only the subshell and could not stop the run —
 # the caller would get a full section table *and* a failure, or a temp path at the filesystem root.
-STATE_DIR=; RUN_DIR=; TODAY=; INFLIGHT=; ROLLBACK=; LOCKED=
+STATE_DIR=; RUN_DIR=; TODAY=; INFLIGHT=; ROLLBACK=; LOCKED=; PAIR=
+
+# pair_restore WHY — put back every file of a two-file write in flight (commit_pair): PAIR holds one
+# "REL<TAB>ROLLBACK" line per file, ROLLBACK `absent` for a file that did not exist before, which is
+# restored by deleting it. Returns 1 when a file could not be restored.
+pair_restore() {
+  _pl=$PAIR; PAIR=; _prc=0
+  while IFS="$TAB" read -r _pr _pb; do
+    [ -n "$_pr" ] || continue
+    if [ "$_pb" = absent ]; then
+      if rm -f "$GRAPH/$_pr" 2>/dev/null
+      then printf 'brain: %s — %s removed (it did not exist before)\n' "$1" "$_pr" >&2
+      else printf 'brain: %s — %s could NOT be removed (it did not exist before)\n' "$1" "$_pr" >&2; _prc=1; fi
+    elif cat "$_pb" > "$GRAPH/$_pr" 2>/dev/null; then
+      printf 'brain: %s — %s restored\n' "$1" "$_pr" >&2; rm -f "$_pb"
+    else printf 'brain: %s — %s NOT restored; recover it from %s\n' "$1" "$_pr" "$_pb" >&2; _prc=1; fi
+  done <<EOF
+$_pl
+EOF
+  return $_prc
+}
 
 cleanup() {
   if [ -n "$INFLIGHT" ] && [ -n "$ROLLBACK" ] && [ -f "$ROLLBACK" ]; then
@@ -129,6 +150,7 @@ cleanup() {
     else printf 'brain: interrupted mid-write — %s NOT restored; recover it from %s\n' "$_i" "$ROLLBACK" >&2; fi
   fi
   INFLIGHT=
+  [ -n "$PAIR" ] && pair_restore "interrupted mid-write"
   [ -n "$RUN_DIR" ] && rm -rf "$RUN_DIR"
   RUN_DIR=
   # Released last: a restore above still runs under the lock.
@@ -327,10 +349,10 @@ cmd_read_tail() {
 }
 
 ARCH=
-archive_of() {  # sets ARCH for a project page that has a SessionArchive page
+archive_of() {  # sets ARCH for a project or task page that has a SessionArchive page
   ARCH=
   case $PAGE_REL in
-    pages/Projects___*) [ -f "$GRAPH/${PAGE_REL%.md}___SessionArchive.md" ] && ARCH="[[$PAGE_NAME/SessionArchive]]" ;;
+    pages/Projects___*|pages/Tasks___*) [ -f "$GRAPH/${PAGE_REL%.md}___SessionArchive.md" ] && ARCH="[[$PAGE_NAME/SessionArchive]]" ;;
   esac
 }
 
@@ -417,6 +439,61 @@ commit_write() {
   fi
   if [ -n "$ROLLBACK" ]; then rm -f "$ROLLBACK"; ROLLBACK=; fi
   rm -f "$2"; COMMITTED=1
+}
+
+# commit_pair REL1 TMP1 SUM1 D1 REL2 TMP2 SUM2 D2 — write two files or neither (brain rotate --apply).
+# Each TMP must change its target by exactly D bytes (rotcheck.awk's figure, compared with wc -c as in
+# commit_write) and keep its final-newline status; each target must still have checksum SUM (`absent`:
+# it must not exist). Rollback copies are staged for both, then REL2 is written first and REL1 second.
+# Any failure, or INT/TERM (the cleanup trap), restores both — a file that did not exist is deleted.
+commit_pair() {
+  for _cp in "$1" "$5"; do
+    case $_cp in
+      *..*|/*) rm -f "$2" "$6"; die "refusing to write outside the graph: $_cp" ;;
+      pages/*.md|journals/*.md) ;;
+      *) rm -f "$2" "$6"; die "refusing to write outside pages/ or journals/: $_cp" ;;
+    esac
+  done
+  for _ci in 1 5; do
+    if [ "$_ci" = 1 ]; then _cr=$1; _ct=$2; _cd=$4; else _cr=$5; _ct=$6; _cd=$8; fi
+    _cg="$GRAPH/$_cr"
+    case $_cd in ''|-|*[!0-9-]*|?*-*) rm -f "$2" "$6"; die "refusing to write $_cr — the rotation check gave no size" ;; esac
+    _sz=$(wc -c < "$_ct"); _osz=0
+    [ -f "$_cg" ] && _osz=$(wc -c < "$_cg")
+    _sz=$((_sz - _osz))
+    if [ "$_sz" -ne "$_cd" ]; then rm -f "$2" "$6"; die "refusing to write $_cr — size changed by $_sz B, expected $_cd B"; fi
+    if [ -f "$_cg" ] && [ "$(nonl "$_cg")" != "$(nonl "$_ct")" ]; then
+      rm -f "$2" "$6"; die "refusing to write — final-newline status of $_cr would change"
+    fi
+  done
+  # Test-only hooks run only under BRAIN_TEST_INTERNAL=1: a stray variable must never touch a page.
+  [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_MUTATE_BEFORE_COMMIT:-}" ] && printf ' ' >> "$GRAPH/$1"
+  for _ci in 1 5; do
+    if [ "$_ci" = 1 ]; then _cr=$1; _cs=$3; else _cr=$5; _cs=$7; fi
+    if [ -f "$GRAPH/$_cr" ]; then _now=$(cksum < "$GRAPH/$_cr"); else _now=absent; fi
+    if [ "$_now" != "$_cs" ]; then rm -f "$2" "$6"; die "$_cr changed during rotate — rerun"; fi
+  done
+  # Rollback copies first (as in commit_write: the in-place cat truncates its target).
+  _rb1="$STATE_DIR/rollback.$$.1"; _rb2=absent
+  cp "$GRAPH/$1" "$_rb1" || { rm -f "$2" "$6"; die "cannot stage a rollback copy of $1 — refusing to write"; }
+  if [ -f "$GRAPH/$5" ]; then
+    _rb2="$STATE_DIR/rollback.$$.2"
+    cp "$GRAPH/$5" "$_rb2" || { rm -f "$2" "$6" "$_rb1"; die "cannot stage a rollback copy of $5 — refusing to write"; }
+  fi
+  PAIR="$5$TAB$_rb2$NL$1$TAB$_rb1"
+  cat "$6" > "$GRAPH/$5"; _wrc=$?
+  if [ "$_wrc" = 0 ]; then
+    # test-only: interrupted after the archive is written, before the page.
+    [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_KILL_BETWEEN_PAIR:-}" ] && kill -TERM $$
+    if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_FAIL_PAIR:-}" ]; then : > "$GRAPH/$1"; _wrc=1   # test-only: truncate, then fail
+    else cat "$2" > "$GRAPH/$1"; _wrc=$?; fi
+  fi
+  if [ "$_wrc" != 0 ]; then
+    rm -f "$2" "$6"
+    if pair_restore "write failed"; then die "write failed — both $5 and $1 are as they were"; fi
+    die "write failed — see above for the file to recover"
+  fi
+  PAIR=; rm -f "$_rb1" "$2" "$6"; [ "$_rb2" = absent ] || rm -f "$_rb2"
 }
 
 # The --apply steps are separate so a composite can validate every Map before writing any file
@@ -630,7 +707,8 @@ cmd_links() {
   links_run "$_pg" -v ctx="$_ctx" -v max="$_max"
 }
 
-# cmd_rotate PAGE [--apply] — the plan for moving the oldest Session Log entries to PAGE/SessionArchive.
+# cmd_rotate PAGE [--apply] — the plan for moving the oldest Session Log entries to PAGE/SessionArchive;
+# --apply moves them (cmd_rotate_apply).
 cmd_rotate() {
   [ $# -ge 1 ] || die "usage: brain rotate <page> [--apply]"
   _ro_pg=$1; shift; _ro_apply=
@@ -646,12 +724,69 @@ cmd_rotate() {
     pages/Projects___*|pages/Tasks___*) ;;
     *) die "rotate works on only Projects/ and Tasks/ pages: $PAGE_NAME" ;;
   esac
-  [ -z "$_ro_apply" ] || die "rotate --apply is not implemented yet"
+  if [ -n "$_ro_apply" ]; then cmd_rotate_apply; return; fi
   _ro_f="$GRAPH/$PAGE_REL"
   run_awk rotate -v rel="$PAGE_REL" -v name="$PAGE_NAME" -v nonl="$(nonl "$_ro_f")" -v mode=plan \
     -v keepmin=5 -v target=16384 -v trigger=32768 "$_ro_f"
   _ro_rc=$?
   [ "$_ro_rc" = 0 ] || exit "$_ro_rc"
+}
+
+# meta_get KEY FILE — the value of a KEY=value line that rotate.awk wrote.
+meta_get() { sed -n "s/^$1=//p" "$2"; }
+
+# cmd_rotate_apply — the helper's fifth write: whole Session Log entries moved verbatim from the page
+# (PAGE_REL) to its SessionArchive, with the archive's fixed header (a new archive) and the fixed marker.
+# rotate.awk builds both files, rotcheck.awk verifies them against the originals, commit_pair writes
+# both or neither. Then the Map Remap (a separate write, so it measures the archive on disk), then a
+# check of both files: findings on moved lines are reported, never fixed.
+cmd_rotate_apply() {
+  graph_lock      # held from the checksums through the Remap
+  _ra_f="$GRAPH/$PAGE_REL"; _ra_arel="${PAGE_REL%.md}___SessionArchive.md"; _ra_af="$GRAPH/$_ra_arel"
+  _ra_sum=$(cksum < "$_ra_f")
+  if [ -f "$_ra_af" ]; then _ra_asum=$(cksum < "$_ra_af"); _ra_ain=$_ra_af; _ra_anl=$(nonl "$_ra_af")
+  else _ra_asum=absent; _ra_ain=; _ra_anl=0; fi
+  _ra_op="$RUN_DIR/rotate.page"; _ra_oa="$RUN_DIR/rotate.arch"; _ra_om="$RUN_DIR/rotate.meta"; _ra_out="$RUN_DIR/rotate.out"
+  _ra_nl=$(nonl "$_ra_f")
+  run_awk rotate -v rel="$PAGE_REL" -v name="$PAGE_NAME" -v nonl="$_ra_nl" -v mode=apply \
+    -v keepmin=5 -v target=16384 -v trigger=32768 -v arch="$_ra_ain" -v anonl="$_ra_anl" -v archrel="$_ra_arel" \
+    -v today="$TODAY" -v outpage="$_ra_op" -v outarch="$_ra_oa" -v outmeta="$_ra_om" "$_ra_f" > "$_ra_out"
+  _ra_rc=$?
+  [ "$_ra_rc" = 2 ] && exit 2                             # rotate.awk already named the reason
+  [ "$_ra_rc" = 0 ] || die "rotate failed on $PAGE_REL (awk exit $_ra_rc)"
+  if ! grep -q '^rotated: ' "$_ra_out"; then cat "$_ra_out"; return 0; fi     # nothing to rotate
+  [ -s "$_ra_om" ] && [ -f "$_ra_op" ] && [ -f "$_ra_oa" ] || die "rotate failed on $PAGE_REL — the engine wrote no result"
+  # test-only: a faulty engine — rotcheck.awk must refuse what it produced (tests/cases/rotate-check-*).
+  if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_CORRUPT_ROTATE:-}" ]; then
+    case $BRAIN_TEST_CORRUPT_ROTATE in
+      text)   _ra_x=$_ra_oa; _ra_sc='NR == 7 { $0 = $0 "!" }' ;;
+      indent) _ra_x=$_ra_oa; _ra_sc='NR == 7 { $0 = " " $0 }' ;;
+      page)   _ra_x=$_ra_op; _ra_sc='NR == 2 { print }' ;;
+      *)      _ra_x=$_ra_om; _ra_sc='/^ins=/ { $0 = "ins=" (substr($0, 5) - 1) }' ;;
+    esac
+    $AWK "$_ra_sc { print }" "$_ra_x" > "$_ra_x.c" && mv "$_ra_x.c" "$_ra_x"
+  fi
+  _ra_ab=; [ -n "$_ra_ain" ] && _ra_ab=$_ra_ain
+  _ra_ck=$(run_awk rotcheck -v nonl="$_ra_nl" -v name="$PAGE_NAME" -v today="$TODAY" \
+    -v s="$(meta_get s "$_ra_om")" -v e="$(meta_get e "$_ra_om")" -v mpos="$(meta_get mpos "$_ra_om")" \
+    -v ins="$(meta_get ins "$_ra_om")" -v lead="$(meta_get lead "$_ra_om")" -v pu="$(meta_get pu "$_ra_om")" \
+    -v au="$(meta_get au "$_ra_om")" -v pa="$_ra_op" -v ab="$_ra_ab" -v aa="$_ra_oa" "$_ra_f") || exit 2
+  _ra_d1=$(printf '%s\n' "$_ra_ck" | sed -n 's/^d1=//p'); _ra_d2=$(printf '%s\n' "$_ra_ck" | sed -n 's/^d2=//p')
+  # Baselines of both files as they are now, so the check below reports what the move added.
+  save_baseline "$PAGE_REL"; save_baseline "$_ra_arel"
+  commit_pair "$PAGE_REL" "$_ra_op" "$_ra_sum" "$_ra_d1" "$_ra_arel" "$_ra_oa" "$_ra_asum" "$_ra_d2"
+  cat "$_ra_out"
+  archive_of
+  _ra_rep="$RUN_DIR/rotate.report"
+  digest_report "$_ra_f" > "$_ra_rep"
+  if grep -q -e '^digest: missing' -e '^digest: not applicable' "$_ra_rep"; then echo "map: no digest"
+  else
+    _ra_ms=$(cksum < "$_ra_f"); _ra_mo="$RUN_DIR/rotate.map"
+    apply_compute "$_ra_f" "$_ra_mo" \
+      || die "the entries were moved, but the Map was not remapped — fix the reason above, then run: brain digest $PAGE_NAME --apply"
+    apply_commit "$PAGE_REL" "$_ra_mo" "$_ra_ms"
+  fi
+  cmd_check "$PAGE_REL" "$_ra_arel"
 }
 
 cmd_where() {
