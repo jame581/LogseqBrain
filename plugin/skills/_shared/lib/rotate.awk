@@ -1,6 +1,6 @@
 # rotate.awk — `brain rotate`.  -v rel=REL -v name=PAGENAME -v nonl=0|1 -v mode=plan|apply
 #   -v keepmin=5 -v target=16384 -v trigger=32768
-#   -v skip=mixed|fence (test-only: skip that refusal, so rotcheck.awk's own is tested)
+#   -v skip=mixed|fence|afence (test-only: skip that refusal, so rotcheck.awk's own is tested)
 #   apply also: -v arch=FILE|"" (the existing archive) -v anonl=0|1 -v archrel=REL -v today=yyyy-MM-dd
 #               -v outpage=FILE -v outarch=FILE -v outmeta=FILE
 # mode=plan prints the dry-run plan and writes nothing. mode=apply writes the would-be page and archive
@@ -130,6 +130,13 @@ function rot_archive(   i, inf, hk, n, t, minind, ind, top, child, lead) {
   if (n == 0) { printf "brain: %s has no ## Archived Session Log\n", archrel > "/dev/stderr"; exit 2 }
   if (n > 1) { printf "brain: %s has %d ## Archived Session Log sections — cannot rotate\n", archrel, n > "/dev/stderr"; exit 2 }
   if (!INS) INS = NA
+  # Entries appended inside an unclosed fence would become code.
+  inf = 0
+  for (i = 1; i <= INS; i++) if (is_fence_line(A[i])) inf = !inf
+  if (inf && skip != "afence") {
+    printf "brain: %s has an unclosed code fence where the entries would go — close it (brain-doctor), then rerun\n", archrel > "/dev/stderr"
+    exit 2
+  }
   minind = -1; top = ""; child = ""
   for (i = hk + 1; i <= INS; i++) {
     t = cr(A[i])

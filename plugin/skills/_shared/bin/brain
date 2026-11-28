@@ -772,7 +772,7 @@ cmd_rotate_apply() {
   # rotcheck.awk's own refusal is tested.
   _ra_sm=
   if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ]; then
-    case ${BRAIN_TEST_CORRUPT_ROTATE:-} in mixed|fence) _ra_sm=$BRAIN_TEST_CORRUPT_ROTATE ;; esac
+    case ${BRAIN_TEST_CORRUPT_ROTATE:-} in mixed|fence|afence) _ra_sm=$BRAIN_TEST_CORRUPT_ROTATE ;; esac
   fi
   run_awk rotate -v rel="$PAGE_REL" -v name="$PAGE_NAME" -v nonl="$_ra_nl" -v mode=apply -v skip="$_ra_sm" \
     -v keepmin=5 -v target=16384 -v trigger=32768 -v arch="$_ra_ain" -v anonl="$_ra_anl" -v archrel="$_ra_arel" \
@@ -794,7 +794,7 @@ cmd_rotate_apply() {
       undated) _ra_x=$_ra_om; _ra_sc='/^e=/ { $0 = "e=" (substr($0, 3) + 1) }' ;;
       depth)   _ra_x=$_ra_oa; _ra_sc='NR >= 6 { $0 = "  " $0 }' ;;
       mpos)    _ra_x=$_ra_om; _ra_sc='/^mpos=/ { $0 = "mpos=" (substr($0, 6) - 2) }' ;;
-      mixed|fence) _ra_x=$_ra_om; _ra_sc= ;;  # the engine skipped its own check (skip above)
+      mixed|fence|afence) _ra_x=$_ra_om; _ra_sc= ;;  # the engine skipped its own check (skip above)
       *)       die "unknown BRAIN_TEST_CORRUPT_ROTATE mode" ;;
     esac
     $AWK "$_ra_sc { print }" "$_ra_x" > "$_ra_x.c" && mv "$_ra_x.c" "$_ra_x"

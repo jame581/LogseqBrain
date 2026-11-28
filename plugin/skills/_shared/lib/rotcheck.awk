@@ -146,6 +146,8 @@ END {
     }
     if (nh != 1) fail("the archive has " nh " ## Archived Session Log sections")
     if (!hend) hend = NA0
+    inf = 0; for (i = 1; i <= hend; i++) if (is_fence_line(A0[i])) inf = !inf
+    if (inf) fail("the archive's code fence is open at the insertion line " hend)
     # The archive's unit, from the pre-move archive's section.
     aminind = -1; atop = ""; achild = ""; atl = 0
     for (i = hk + 1; i <= hend; i++) {
