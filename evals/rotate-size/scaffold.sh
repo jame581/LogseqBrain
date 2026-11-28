@@ -1,0 +1,4 @@
+#!/bin/sh
+# Build ./graph from the shared fixture plus fixtures/overlays/rotate-size. Runs outside the sandbox.
+here=$(dirname "$0")
+exec sh "$here/../fixtures/materialize.sh" graph "$here/../fixtures/overlays/rotate-size"

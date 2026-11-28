@@ -1,0 +1,4 @@
+- ## Sessions
+  - [[Projects/Demo]]: triaged the export ticket [[Tasks/ABC-12]], exports drop the last row on Windows
+- ## Activity
+  - 10:05 saved [[Projects/Demo]]
