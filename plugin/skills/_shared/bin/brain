@@ -908,6 +908,7 @@ cmd_save_begin() {
   cmd_sections "$_sb_rel" --baseline pages/Index.md "$_sb_journal" "$@" > "$_sb_tab"; cat "$_sb_tab"
   PAGE_REL=$_sb_rel; PAGE_NAME=$_sb_name; archive_of
   echo "== digest"; digest_report "$GRAPH/$_sb_rel"
+  echo "== open"; run_awk open -v nonl="$(nonl "$GRAPH/$_sb_rel")" -v today="$TODAY" "$GRAPH/$_sb_rel" || die "open failed on $_sb_rel"
   echo "== session-log"; _sb_r2=0
   if [ -z "$(table_bytes "$_sb_tab" 'Session Log')" ]; then echo "session-log: none"
   else cmd_read_tail tail "$_sb_rel" "Session Log" --entries 1 --max 4096; _sb_r2=$?; fi
