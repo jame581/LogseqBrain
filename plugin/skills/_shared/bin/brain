@@ -774,6 +774,7 @@ cmd_rotate_apply() {
       au)      _ra_x=$_ra_om; _ra_sc='/^au=/ { $0 = "au=t" }' ;;
       nested)  _ra_x=$_ra_om; _ra_sc='/^s=/ { $0 = "s=" (substr($0, 3) + 1) }' ;;
       undated) _ra_x=$_ra_om; _ra_sc='/^e=/ { $0 = "e=" (substr($0, 3) + 1) }' ;;
+      depth)   _ra_x=$_ra_oa; _ra_sc='NR >= 6 { $0 = "  " $0 }' ;;
       *)       die "unknown BRAIN_TEST_CORRUPT_ROTATE mode" ;;
     esac
     $AWK "$_ra_sc { print }" "$_ra_x" > "$_ra_x.c" && mv "$_ra_x.c" "$_ra_x"

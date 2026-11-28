@@ -41,6 +41,15 @@ function unit_of(top, child, fb) {
   return fb
 }
 
+# depth(x) — a line's indent level in archive units.
+function depth(x) { return indent_w(leadof(x)) / indent_w(AU) }
+
+# The moved entries must land at the archive section's own top-level depth: a deeper or shallower run
+# nests under an old entry or out of the section. Checked on the archive as it would be written.
+function depth_ok(first, want) {
+  if (depth(first) != want) fail("the moved entries would sit at depth " depth(first) " in the archive, its entries at depth " want)
+}
+
 # One moved line: archive line n against page line o, checks (c) and (d).
 function moved_ok(n, o, i) {
   if ((strip(n) "") != (strip(o) "")) fail("moved line " i " changed after its indentation")
@@ -112,6 +121,7 @@ END {
     H[4] = "- ## Archived Session Log" CRS
     H[5] = LEAD "- _Entries rotated from [[" name "]] by brain-save._" CRS
     for (j = 1; j <= 5; j++) { if ((A1[j] "") != H[j]) fail("archive header line " j " is not the fixed text"); d2 += length(H[j]) + 1 }
+    depth_ok(A1[6], depth(H[5]))
     for (i = s; i <= e; i++) { moved_ok(A1[5 + i - s + 1], L[i], i); d2 += length(A1[5 + i - s + 1]) + 1 }
     if (NA1 != 5 + M) fail("the new archive has " NA1 " lines, expected " 5 + M)
   } else {
@@ -141,6 +151,7 @@ END {
     }
     AU = unit_of(atop, achild, PU)
     if (dec(au) != AU) fail("the engine's archive unit differs from the archive's")
+    if (aminind >= 0) depth_ok(A1[ins + 1], indent_w(atop) / indent_w(AU))
     if (ins != hend) fail("the insertion line " ins " is not the end of ## Archived Session Log (" hend ")")
     for (i = 1; i <= ins; i++) if ((A1[i] "") != (A0[i] "")) fail("archive line " i " changed")
     for (i = s; i <= e; i++) { moved_ok(A1[ins + i - s + 1], L[i], i); d2 += length(A1[ins + i - s + 1]) + 1 }
