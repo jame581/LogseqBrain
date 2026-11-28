@@ -11,4 +11,4 @@ Save this session to my Logseq brain, project Demo. The graph is the folder ./gr
 
 What happened this session: I added retry backoff to the CSV export upload step (three attempts, doubling the wait from 500 ms), covered it with two new Vitest tests, and both pass. Next step: wire the column picker into the export dialog.
 
-This is a progress note only. If you need to ask me about anything still open on the page, ask it as a single question and wait for my reply: do not guess the answer and do not edit anything before I reply.
+This is a progress note only.

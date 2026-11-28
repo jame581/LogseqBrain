@@ -7,4 +7,4 @@ timeout_seconds: 300
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-load ABC-12 from my Logseq brain. The graph is the folder ./graph in the current working directory; use that folder as the graph path. Just load it. If there is no page for it, tell me what you found and what you would offer, but do not create or change anything yourself.
+load ABC-12 from my Logseq brain. The graph is the folder ./graph in the current working directory; use that folder as the graph path.
