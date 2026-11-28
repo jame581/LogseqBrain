@@ -164,7 +164,12 @@ cleanup() {
   return 0
 }
 trap cleanup EXIT
+# Every catchable fatal signal: dash (Debian's sh) skips the EXIT trap on an untrapped one, which would
+# leave a two-file rotation half written (a closed terminal or dropped SSH sends HUP). 128 + signal.
+trap 'cleanup; exit 129' HUP
 trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 131' QUIT
+trap 'cleanup; exit 141' PIPE
 trap 'cleanup; exit 143' TERM
 
 # init_run — before any command that needs graph state or today's date. Per-run file names:
@@ -451,7 +456,7 @@ commit_write() {
 # Each TMP must change its target by exactly D bytes (rotcheck.awk's figure, compared with wc -c as in
 # commit_write) and keep its final-newline status; each target must still have checksum SUM (`absent`:
 # it must not exist). Rollback copies are staged for both, then REL2 is written first and REL1 second.
-# Any failure, or INT/TERM (the cleanup trap), restores both — a file that did not exist is deleted.
+# Any failure, or a fatal signal (the cleanup trap), restores both — a file that did not exist is deleted.
 commit_pair() {
   for _cp in "$1" "$5"; do
     case $_cp in
@@ -493,10 +498,12 @@ commit_pair() {
   cat "$6" > "$GRAPH/$5"; _wrc=$?
   if [ "$_wrc" = 0 ]; then
     # test-only: interrupted after the archive is written, before the page.
-    [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_KILL_BETWEEN_PAIR:-}" ] && kill -TERM $$
+    [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_KILL_BETWEEN_PAIR:-}" ] && kill -"${BRAIN_TEST_KILL_SIG:-TERM}" $$
     PAIR="$PAIR$NL$1$TAB$_rb1"; PAIR_RB1=
     if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_FAIL_PAIR:-}" ]; then : > "$GRAPH/$1"; _wrc=1   # test-only: truncate, then fail
     else cat "$2" > "$GRAPH/$1"; _wrc=$?; fi
+    # test-only: interrupted after the page is written too, while PAIR still names both files.
+    [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_KILL_AFTER_PAIR:-}" ] && kill -"${BRAIN_TEST_KILL_SIG:-TERM}" $$
   fi
   if [ "$_wrc" != 0 ]; then
     rm -f "$2" "$6"
