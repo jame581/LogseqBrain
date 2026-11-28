@@ -118,7 +118,8 @@ function lint_file(f,   i, inf, t, m1, m2, j, nx, tok, pv, cls, rest, pos, e, tg
 
     if (match(t, /^[ \t]*(- )?[A-Za-z0-9_][A-Za-z0-9_.-]*:: /)) {
       k = substr(t, 1, RLENGTH - 3); sub(/^[ \t]*(- )?/, "", k); k = tolower(k)
-      if ((k in PROPC) && PROPC[k] == 1 && !(k in KNOWN)) emit(i, "new-property-key", "warn", k ":: used nowhere else in the graph")
+      if (vocabfile != "" && !(k in VKEY))
+        emit(i, "unknown-property-key", "warn", k ":: is not in the vocabulary" ((k in VSYN) ? " → use " VSYN[k] "::" : ""))
     }
   }
 }
@@ -128,13 +129,13 @@ BEGIN {
   URLRE = "(https?|ftp|mailto|file):[^] \t)>]*"
   TAGLINK = "#\\[\\[[^]]*\\]\\]"
   HEADRE = "^(- )?#+ "
-  # Keys the plugin itself writes are never "new", even when a small graph uses one only once.
-  nk = split("type status created last-updated focus next open digest-updated project projects task-id " \
-    "jira source tags alias files-modified skills-used related-tickets open-questions next-action " \
-    "context alternatives rationale superseded-by supersedes estimate task-folder summary collapsed id", kn, " ")
-  for (i = 1; i <= nk; i++) KNOWN[kn[i]] = 1
   if (pagesfile != "") while ((getline ln < pagesfile) > 0) PAGES[ln] = 1
-  if (propsfile != "") while ((getline ln < propsfile) > 0) { split(ln, kv, " "); PROPC[kv[2]] = kv[1] + 0 }
+  # The property vocabulary (lib/properties.txt): key<TAB>scope<TAB>state<TAB>meaning, syn<TAB>alias<TAB>canonical.
+  if (vocabfile != "") while ((getline ln < vocabfile) > 0) {
+    nv = split(ln, vf, "\t")
+    if (vf[1] == "key" && nv >= 2) VKEY[vf[2]] = 1
+    else if (vf[1] == "syn" && nv >= 3) VSYN[vf[2]] = vf[3]
+  }
   if (addedfile != "") { CHECK = 1; while ((getline ln < addedfile) > 0) ADDED[ln + 0] = 1 }
   nf = 0
   while ((getline f < listfile) > 0) {

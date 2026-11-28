@@ -434,12 +434,8 @@ cmd_digest_apply() {
 }
 
 graph_lists() {
-  PAGES_LST="$RUN_DIR/pages.lst"; PROPS_LST="$RUN_DIR/props.lst"
+  PAGES_LST="$RUN_DIR/pages.lst"
   ls "$GRAPH/pages" 2>/dev/null | sed -n 's#\.md$##p' | sed 's#___#/#g' | tr 'A-Z' 'a-z' > "$PAGES_LST"
-  (cd "$GRAPH" && list_md | while IFS= read -r _gf; do
-     grep -h -E '^[[:space:]]*(- )?[A-Za-z0-9_][A-Za-z0-9_.-]*:: ' "$_gf" 2>/dev/null
-   done) \
-    | sed -E 's/^[[:space:]]*(- )?([A-Za-z0-9_][A-Za-z0-9_.-]*)::.*/\2/' | tr 'A-Z' 'a-z' | sort | uniq -c > "$PROPS_LST"
 }
 
 # digest_lint REL — map.awk lint findings for one digest-bearing candidate.
@@ -478,10 +474,10 @@ cmd_check() {
       _add="$RUN_DIR/added.lst"
       $AWK -v BINMODE=3 -f "$LIB/added.awk" "$_b" "$GRAPH/$_rel" > "$_add" \
         || die "check failed on $_rel — could not diff it against its baseline"
-      (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v propsfile="$PROPS_LST" \
+      (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v vocabfile="$LIB/properties.txt" \
         -v addedfile="$_add" -v countfile="$_cnt") > "$_lo"
     else
-      (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v propsfile="$PROPS_LST" \
+      (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v vocabfile="$LIB/properties.txt" \
         -v nobase=1 -v countfile="$_cnt") > "$_lo"
     fi
     _lrc=$?
@@ -530,7 +526,7 @@ cmd_lint() {
     done
   fi
   _cnt="$RUN_DIR/lint.cnt"; : > "$_cnt"
-  (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v propsfile="$PROPS_LST" \
+  (cd "$GRAPH" && run_awk lint -v listfile="$_list" -v pagesfile="$PAGES_LST" -v vocabfile="$LIB/properties.txt" \
     -v countfile="$_cnt") > "$_out"
   _lrc=$?
   [ "$_lrc" = 2 ] && exit 2                             # lint.awk already named the unreadable file
@@ -632,7 +628,7 @@ validate_text() {
       || die "lint failed on the $_vt_l"
   else
     graph_lists
-    (cd "$_vt_d" && run_awk lint -v listfile=list -v pagesfile="$PAGES_LST" -v propsfile="$PROPS_LST" -v countfile=cnt) \
+    (cd "$_vt_d" && run_awk lint -v listfile=list -v pagesfile="$PAGES_LST" -v vocabfile="$LIB/properties.txt" -v countfile=cnt) \
       > "$_vt_d/out" || die "lint failed on the $_vt_l"
   fi
   [ "$(cut -f1 "$_vt_d/cnt")" = 1 ] || die "lint failed on the $_vt_l — the engine did not lint it"

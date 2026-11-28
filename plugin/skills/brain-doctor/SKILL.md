@@ -40,7 +40,7 @@ If the trigger is ambiguous, run Report first and offer to fix.
 
 2. **Report**, grouped by the catalog's `auto-fixable` field:
    - **Auto-fixable:** `code-in-braces`, `bare-hash-tag`, `unnamespaced-link`, `file-link`, `relative-link`, `malformed-property` (page-top only), and `stale-map` / `map-label`. The digest ones are fixed with `brain digest <page> --apply`.
-   - **Needs your call:** `description-link`, `broken-link`, `new-property-key`, `duplicate-entry`, `structural-integrity`, `jira-markup`, `missing-digest`, `stale-digest`, `oversized-digest`, `nonconvergent-map`, `duplicate-map` — the helper refuses to write on either (see the catalog), so the fix is a human edit, not a bulk pass.
+   - **Needs your call:** `description-link`, `broken-link`, `unknown-property-key`, `duplicate-entry`, `structural-integrity`, `jira-markup`, `missing-digest`, `stale-digest`, `oversized-digest`, `nonconvergent-map`, `duplicate-map` — the helper refuses to write on either (see the catalog), so the fix is a human edit, not a bulk pass.
 
    The headline total counts **every** bucket. Example:
 

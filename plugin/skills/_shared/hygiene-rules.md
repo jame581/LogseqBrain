@@ -131,12 +131,12 @@ Each rule has: its **id** (the `## ` heading slug, used by both consumers; never
 - **detection:** `brain lint` → `relative-link`: a markdown link to a relative path, such as `[design](docs/specs/x.md)`, which makes Logseq create a page named after the target.
 - **remediation:** keep the label and backtick the path: ``design (`docs/specs/x.md`)``. For a real local file, use a `file:///` markdown link instead.
 
-## `new-property-key`
+## `unknown-property-key`
 - **severity:** phantom-page
 - **enforced-at:** compose, scan
 - **auto-fixable:** report
-- **detection:** `brain lint` → `new-property-key`: a `key::` used nowhere else in the graph and not one of the plugin's own keys. With `:property-pages/enabled? true`, every key becomes a page.
-- **remediation:** report. Suggest an existing key (`next-action::`, `open-questions::`, …) or plain prose. Whether the graph should turn property pages off is a separate, future graph-policy decision.
+- **detection:** `brain lint` → `unknown-property-key`: a `key::` that is not in the vocabulary (`skills/_shared/properties.md`, read from `lib/properties.txt`), on any line; a listed synonym adds `→ use <canonical>::`. `brain check` fires it for added lines only. With `:property-pages/enabled? true`, every key becomes a page.
+- **remediation:** report. Name the canonical key when the finding gives one (`→ use rationale::`), else suggest a key from `properties.md` or plain prose. Whether the graph should turn property pages off is a separate, future graph-policy decision.
 
 ## `missing-digest`
 - **severity:** data-quality

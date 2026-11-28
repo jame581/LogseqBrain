@@ -1,0 +1,59 @@
+# properties.txt: the one source of the property vocabulary (lint.awk reads it; properties.md is rendered from it).
+# key<TAB>scope<TAB>state<TAB>meaning   scope: page-top|session|plan|decision|logseq|any   state: write|legacy
+# syn<TAB>alias<TAB>canonical
+key	type	page-top	write	page kind: project, task, decision log, index
+key	status	page-top	write	lifecycle state (project active|paused|done, task active|blocked|done)
+key	task	page-top	write	task an archive page belongs to
+key	created	page-top	write	creation date, yyyy-MM-dd
+key	last-updated	page-top	write	date of the last save, yyyy-MM-dd
+key	focus	page-top	write	digest: what the page is about right now
+key	next	page-top	write	digest: the next step
+key	open	page-top	write	digest: open items, separated by a middle dot
+key	open-checked	page-top	write	date open items were last re-asked
+key	digest-updated	page-top	write	date the digest was last refreshed
+key	project	page-top	write	owning project page
+key	projects	page-top	write	projects a cross-project entry touches
+key	task-id	page-top	write	task tracker ID
+key	tracker	page-top	write	tracker the task ID belongs to
+key	url	page-top	write	link to the task in its tracker
+key	task-folder	page-top	write	folder holding the full task plan
+key	parent-task	page-top	write	parent task page
+key	related-task	page-top	write	related task page
+key	blocked-by	page-top	write	what blocks this page
+key	tags	page-top	write	Logseq tags
+key	alias	page-top	write	Logseq alias
+key	source	page-top	write	where the page content came from
+key	jira	page-top	legacy	legacy tracker ID; task-id replaces it
+key	next-action	page-top	legacy	legacy name of next
+key	files-modified	session	write	files a session changed
+key	skills-used	session	write	skills a session used
+key	related-tickets	session	write	tickets a session touched
+key	open-questions	session	write	questions a session left open
+key	commits	session	write	commits a session made
+key	status	plan	write	lifecycle state (project active|paused|done, task active|blocked|done)
+key	estimate	plan	write	plan estimate
+key	task-folder	plan	write	folder holding the full task plan
+key	summary	plan	write	one-line plan summary
+key	context	decision	write	why the decision came up
+key	alternatives	decision	write	options considered
+key	rationale	decision	write	why this option won
+key	superseded-by	decision	write	decision that replaced this one
+key	supersedes	decision	write	decision this one replaced
+key	collapsed	logseq	write	Logseq: block folded
+key	id	logseq	write	Logseq: block UUID
+key	title	logseq	write	Logseq: page title override
+key	heading	logseq	write	Logseq: heading level
+key	icon	logseq	write	Logseq: page icon
+key	template	logseq	write	Logseq: template name
+key	template-including-parent	logseq	write	Logseq: template keeps parent block
+key	public	logseq	write	Logseq: publish flag
+key	filters	logseq	write	Logseq: graph view filters
+key	exclude-from-graph-view	logseq	write	Logseq: hide from graph view
+syn	blockers	blocked-by
+syn	blocks	blocked-by
+syn	files-touched	files-modified
+syn	commit	commits
+syn	open-thread	open
+syn	related	related-task
+syn	why	rationale
+syn	resume-here	next

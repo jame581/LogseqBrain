@@ -14,9 +14,9 @@ Not shipped, and no skill reads this file. The helper implements these detection
 
 - **detection:** `brain lint` → `relative-link`: a markdown link whose target is not a URL, `mailto:`, `file:`, an anchor, a block ref, a `[[page]]` ref or `assets/` (`lint.awk` carries the full exclusion list). For example, `[design](docs/specs/x.md)` makes Logseq create a page named after the target (two live cases on 2026-09-11).
 
-## `new-property-key`
+## `unknown-property-key`
 
-- **detection:** `brain lint` → `new-property-key`: a `key::` used nowhere else in the graph and not one of the plugin's own keys. With `:property-pages/enabled? true`, every key becomes a Logseq page: 80 on the live graph on 2026-09-11, many of them one-offs.
+- **detection:** `brain lint` → `unknown-property-key`: a `key::` not in `lib/properties.txt` (the `PROPC == 1` used-once test is gone; a key used twice still fires). `vocabfile` unset (the activity path) skips the rule. With `:property-pages/enabled? true`, every key becomes a Logseq page: 80 on the live graph on 2026-09-11, many of them one-offs.
 
 ## `missing-digest`
 

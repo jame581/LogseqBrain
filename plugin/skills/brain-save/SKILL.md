@@ -74,7 +74,7 @@ Persist session context to the Claude Brain Logseq graph, for continuity across 
    - **A refusal** (text, cap or Map; exit 1 or 2) wrote nothing. Fix the cause, then rerun **the same command**. For `over:` lines, shorten the free slot first, then Binding and Hazard, with one Edit. A refused text gets rephrased.
    - **`index: missing`:** Read `pages/Index.md` and add the one-liner under `## Projects`, its descriptor taken from the page's first Overview bullet. Then run `brain check pages/Index.md`. **`index: ambiguous`:** tell the user.
    - **`check …` error-tier findings:** a line this save wrote breaks a rule, and the activity line is deferred. The helper has written the Map, so Read the page again before fixing with Edit. Then run the `brain check … && brain activity …` it printed.
-   - **Warn-tier** (`broken-link`, `new-property-key`): tell the user; don't block. For example: "linked `Tasks/CRMGM-2070`, which has no page yet".
+   - **Warn-tier** (`broken-link`, `unknown-property-key`): tell the user; don't block. For example: "linked `Tasks/CRMGM-2070`, which has no page yet".
    - **`nonconvergent-map` / `duplicate-map`:** see `skills/_shared/hygiene-rules.md`.
 
 7. **Confirm** in plain language: what was written, the check result, any warn-tier items, and a digest backfill if one happened.
