@@ -20,39 +20,44 @@ function rot_section(   k, n) {
   }
 }
 
-# Fills EN (dated entries), ES[e]/EE[e] (first/last line), EBY[e] (bytes), EDATE[e]; UNIT (the page's indent
-# unit); MARKER (1 when the archive link is already in the section); BREAK (line of the first undated
+# TOPLEAD = leading whitespace of a top-level bullet; IUNIT = the indent unit. Fills EN (dated entries), ES[e]/EE[e] (first/last line), EBY[e] (bytes), EDATE[e]; TOPLEAD, IUNIT; MARKER (1 when a top-level "Older entries:" bullet links the archive); BREAK (line of the first undated
 # top-level bullet after a dated entry, or 0) and RUN (dated entries before it).
-function rot_entries(   i, t, minind, lead, cur, seen, ind, link) {
+function rot_entries(   i, t, minind, lead, cur, seen, ind, link, d, unit_set, child) {
   minind = -1
   for (i = SL[SK] + 1; i <= SE[SK]; i++) {
     if (FENCE[i]) continue
     t = cr(L[i])
     if (t ~ /^[ \t]*- /) { ind = indent_w(t); if (minind < 0 || ind < minind) minind = ind }
   }
-  UNIT = "  "; unit_set = 0; EN = 0; MARKER = 0; BREAK = 0; RUN = 0; cur = 0; seen = 0
+  TOPLEAD = ""; IUNIT = ""; unit_set = 0; child = ""; EN = 0; MARKER = 0; BREAK = 0; RUN = 0; cur = 0; seen = 0
   link = "[[" name "/SessionArchive]]"
   for (i = SL[SK] + 1; i <= SE[SK]; i++) {
     t = cr(L[i])
-    if (!FENCE[i] && index(t, link)) MARKER = 1
     if (!FENCE[i] && t ~ /^[ \t]*- / && indent_w(t) == minind) {
       cur = 0
       lead = t; sub(/- .*$/, "", lead)
-      if (!unit_set) { UNIT = lead; unit_set = 1 }
-      if (bullet_text(t) ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) {
-        EN++; ES[EN] = i; EBY[EN] = 0; EDATE[EN] = substr(bullet_text(t), 1, 10); cur = EN; seen = 1
+      if (!unit_set) { TOPLEAD = lead; unit_set = 1 }
+      if (index(t, link) && bullet_text(t) ~ /^Older entries:/) MARKER = 1
+      if (is_dated(t)) {
+        d = t; sub(/^[ \t]*- (###+ +)?\[?\[?/, "", d)
+        EN++; ES[EN] = i; EBY[EN] = 0; EDATE[EN] = substr(d, 1, 10); cur = EN; seen = 1
         if (!BREAK) RUN++
       } else if (seen && !BREAK) BREAK = i
     }
+    else if (!FENCE[i] && child == "" && t ~ /^[ \t]*- / && indent_w(t) > minind) { child = t; sub(/- .*$/, "", child) }
     if (cur) { EE[cur] = i; EBY[cur] += lbytes(i) }
   }
+  # IUNIT: one indent step: TOPLEAD when it is not empty, else the first child's lead (a tab, or its spaces).
+  if (TOPLEAD != "") IUNIT = TOPLEAD
+  else if (child ~ /^\t/) IUNIT = "\t"
+  else IUNIT = (child != "") ? child : "  "
 }
 
 # Fills CUT (entries to move) and STOPPED (1 when the run limit, not the target, ended the cut); sets SIZE
 # (section bytes now), AFTER (section bytes after the move), MOVED (bytes moved).
-function rot_cut(   marker, maxm, m, b) {
+function rot_cut(   marker, maxm) {
   SIZE = lbytes(SL[SK]) + SB[SK]
-  marker = MARKER ? 0 : length(UNIT) + length("- Older entries: " "[[" name "/SessionArchive]]") + 1
+  marker = MARKER ? 0 : length(TOPLEAD) + length("- Older entries: " "[[" name "/SessionArchive]]") + 1
   maxm = EN - keepmin; if (maxm < 0) maxm = 0
   if (RUN < maxm) maxm = RUN
   CUT = 0; MOVED = 0; AFTER = SIZE + marker
@@ -60,18 +65,20 @@ function rot_cut(   marker, maxm, m, b) {
   STOPPED = (AFTER > target + 0 && CUT == RUN && RUN < EN - keepmin)
 }
 
+function rot_plan(   e) {
+  printf "session-log: %d B, %d entries (trigger %d B)\n", SIZE, EN, trigger
+  if (SIZE <= trigger + 0) { print "plan: nothing to rotate (under trigger)"; exit 0 }
+  if (EN <= keepmin + 0) { printf "plan: nothing to rotate (only %d dated entries)\n", EN; exit 0 }
+  for (e = 1; e <= CUT; e++) printf "move: %s\t%d\n", EDATE[e], EBY[e]
+  printf "plan: move %d entries, %s → %s/SessionArchive; keep %d (%s)", CUT, hb(MOVED), name, EN - CUT, hb(AFTER)
+  if (STOPPED) printf "; stopped at an undated bullet (line %d)", BREAK
+  printf "\n"
+  exit 0
+}
+
 END {
   NONL = nonl; scan(); rot_section(); rot_entries(); rot_cut()
-  if (mode == "plan") {
-    printf "session-log: %d B, %d entries (trigger %d B)\n", SIZE, EN, trigger
-    if (SIZE <= trigger + 0) { print "plan: nothing to rotate (under trigger)"; exit 0 }
-    if (EN <= keepmin + 0) { printf "plan: nothing to rotate (only %d dated entries)\n", EN; exit 0 }
-    for (e = 1; e <= CUT; e++) printf "move: %s\t%d\n", EDATE[e], EBY[e]
-    printf "plan: move %d entries, %s → %s/SessionArchive; keep %d (%s)", CUT, hb(MOVED), name, EN - CUT, hb(AFTER)
-    if (STOPPED) printf "; stopped at an undated bullet (line %d)", BREAK
-    printf "\n"
-    exit 0
-  }
+  if (mode == "plan") rot_plan()
   printf "brain: rotate mode not implemented: %s\n", mode > "/dev/stderr"
   exit 2
 }
