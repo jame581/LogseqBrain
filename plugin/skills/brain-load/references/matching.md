@@ -4,12 +4,12 @@ When the user says "load X", `brain-load` must find the project page that best m
 
 ## Algorithm
 
-1. **List all candidates.** Glob for `pages/Projects___*.md` in the graph folder. Extract each project name by stripping the `Projects___` prefix and `.md` suffix.
+1. **List all candidates.** Glob `pages/Projects___*.md` and `pages/Tasks___*.md` in the graph folder, excluding `*___SessionArchive.md`. Extract each name by stripping the `Projects___` / `Tasks___` prefix and `.md` suffix.
 
 2. **Match in order; stop at the first hit:**
 
    1. **Exact match:** user input equals a project name exactly.
-   2. **Case-insensitive:** lowercased user input equals lowercased project name.
+   2. **Case-insensitive:** lowercased user input equals lowercased project name. **Offer it, don't accept it:** *"No page named X; did you mean Y?"*
    3. **Normalized fuzzy:** strip all spaces, hyphens, and underscores from BOTH the user input and each project name, then compare lowercased versions. Example: `chivalric quest` → `chivalricquest` matches `ChivalricQuest` → `chivalricquest`.
    4. **Substring (normalized):** the lowercased, normalized user input is contained within a lowercased, normalized project name. Example: `quest` matches `ChivalricQuest`.
 

@@ -107,6 +107,10 @@ Confirm the project page was created and remind the user they can now use "save 
 
 After confirmation, run `brain activity 'created project [[Projects/<ProjectName>]]'`.
 
+## Add a task page
+
+"Add a task page for <ID>" (or an offer from brain-load / brain-save): follow `skills/_shared/task-pages.md` § Create a task page. Template: `references/templates.md`.
+
 ## Date Format
 
 Always use `yyyy-MM-dd` format for dates (e.g., `2026-04-12`). This matches Logseq's journal format and sorts correctly.
