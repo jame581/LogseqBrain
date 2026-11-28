@@ -14,8 +14,8 @@ The helper chooses: it moves the oldest whole dated entries (a date bullet and a
 
 Run after `brain save-finish`: `rotate --apply` resets the page's baselines.
 
-1. `brain rotate <page>`: dry run. Show its `plan:` line.
-2. `brain rotate <page> --apply`: moves the entries verbatim, creates or updates the archive, adds the `Older entries:` marker once, remaps the Map and checks both files. Exit 2 means it refused before the move and wrote nothing: report the reason (a non-bullet `## Session Log` heading, a depth mismatch with the archive, an archive without `## Archived Session Log`, a page with two `- Map:` lines, a rerun after an interrupted rotation, or the page changed meanwhile) and stop. If it instead fails with `the entries were moved, but the Map was not remapped`, the move stands: fix the reason it names, then run `brain digest <page> --apply`.
+1. `brain rotate <page>`: dry run. Show its `plan:` line. Exit 2 is a refusal (a log that looks newest-first, or mixed indentation): report it and stop.
+2. `brain rotate <page> --apply`: moves the entries verbatim, creates or updates the archive, adds the `Older entries:` marker once, remaps the Map and checks both files. Exit 2 means it refused before the move and wrote nothing: report the reason (a non-bullet `## Session Log` heading, a depth mismatch with the archive, an archive without `## Archived Session Log`, a page with two `- Map:` lines, a rerun after an interrupted rotation, the page changed meanwhile, a newest-first log, mixed indentation, fenced code that would need its indentation converted, or an unclosed fence in the archive) and stop. If it instead fails with `the entries were moved, but the Map was not remapped`, the move stands: fix the reason it names, then run `brain digest <page> --apply`.
 
 Never edit an entry while archiving it. A finding on a moved line is content the rotation carried over: report it and leave it for brain-doctor.
 
