@@ -36,7 +36,7 @@ Not shipped, and no skill reads this file. The helper implements these detection
 
 ## `oversized-digest`
 
-- **detection:** the `## Digest` section exceeds 800 bytes, or any digest property value exceeds 120 **bytes**. `brain digest <page>` prints `over:` lines, and `brain lint` reports `oversized-digest`: the section over 800 bytes, or `focus::` / `next::` / `open::` over 120 bytes (all counted in bytes by the helper).
+- **detection:** the `## Digest` section exceeds 800 bytes, or any digest property value exceeds 120 **bytes**. `brain digest <page>` prints `over:` lines, and `brain lint` reports `oversized-digest`: the section over 800 bytes (measured with the computed Map line in place of the one on disk, so a stale Map neither hides nor fakes an overflow), or `focus::` / `next::` / `open::` over 120 bytes (all counted in bytes by the helper).
 
 ## `broken-link`
 

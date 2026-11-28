@@ -345,12 +345,21 @@ commit_write() {
   _t="$GRAPH/$1"; _old=$_t
   [ -f "$_t" ] || _old=/dev/null
   if [ -f "$_t" ] && cmp -s "$2" "$_t"; then rm -f "$2"; COMMITTED=0; return 0; fi
-  if ! $AWK -v BINMODE=3 -v max_old="$3" -v max_new="$4" -v want="${6:-}" -f "$LIB/onechange.awk" "$_old" "$2"; then
+  if ! _d=$($AWK -v BINMODE=3 -v max_old="$3" -v max_new="$4" -v want="${6:-}" -f "$LIB/onechange.awk" "$_old" "$2"); then
     rm -f "$2"; exit 2
   fi
   if [ -f "$_t" ] && [ "$(nonl "$_t")" != "$(nonl "$2")" ]; then
     rm -f "$2"; die "refusing to write — final-newline status of $1 would change"
   fi
+  # The files' real size change must be the one the line compare accounts for: awk can drop bytes it
+  # cannot hold (BWK ends a line at a NUL) on both reads, and the compare alone would pass the loss.
+  # Counted by wc, never in sh, which cannot hold a NUL either.
+  _d=${_d#delta=}
+  case $_d in ''|-|*[!0-9-]*|?*-*) rm -f "$2"; die "refusing to write $1 — the change check gave no size" ;; esac
+  _sz=$(wc -c < "$2"); _osz=0
+  [ -f "$_t" ] && _osz=$(wc -c < "$_t")
+  _sz=$((_sz - _osz))
+  if [ "$_sz" -ne "$_d" ]; then rm -f "$2"; die "refusing to write $1 — size changed by $_sz B, expected $_d B"; fi
   # Test-only hooks run only under BRAIN_TEST_INTERNAL=1: a stray variable must never touch a page.
   [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_MUTATE_BEFORE_COMMIT:-}" ] && printf ' ' >> "$_t"
   if [ -f "$_t" ]; then _now=$(cksum < "$_t"); else _now=absent; fi
@@ -367,6 +376,8 @@ commit_write() {
   INFLIGHT=$1
   if [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_FAIL_COMMIT:-}" ]; then : > "$_t"; _wrc=1   # test-only: truncate, then fail
   else cat "$2" > "$_t"; _wrc=$?; fi
+  # test-only: interrupted after the truncating write, while INFLIGHT still names the page.
+  [ "${BRAIN_TEST_INTERNAL:-}" = 1 ] && [ -n "${BRAIN_TEST_KILL_AFTER_TRUNC:-}" ] && kill -TERM $$
   INFLIGHT=
   if [ "$_wrc" != 0 ]; then
     rm -f "$2"

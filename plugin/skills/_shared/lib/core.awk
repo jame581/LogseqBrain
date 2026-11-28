@@ -85,6 +85,9 @@ function scan_props(   i, t, k) {
   PROP_END = i - 1
   for (i = 1; i <= PROP_END; i++) {
     t = cr(L[i])
+    # A UTF-8 byte-order mark (some Windows editors write one) hides the first key. Stripped from
+    # this matching copy only: L[] and every output keep the page's bytes.
+    if (i == 1) sub(/^\357\273\277/, "", t)
     if (match(t, /^[A-Za-z0-9_][A-Za-z0-9_.-]*:: /)) {
       k = substr(t, 1, RLENGTH - 3)
       PROP[k] = substr(t, RLENGTH + 1); PROPLINE[k] = i

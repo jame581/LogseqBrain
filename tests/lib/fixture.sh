@@ -85,3 +85,15 @@ fs_case_insensitive() {
   rm -f "$G/.ci-probe-a"
   return $_r
 }
+# cap_page — print Projects/Cap: 640 B of digest prose plus a stale 300 B Map line (940 B on disk);
+# the computed Map line is 130 B, so the digest as written is 770 B (H4).
+cap_page() {
+  printf '%s\n' 'type:: project' 'status:: active' 'last-updated:: 2026-09-10' 'digest-updated:: 2026-09-10' '- ## Digest'
+  pad_line '  - Id ' 640
+  pad_line '  - Map: stale ' 300
+  printf '%s\n' '- ## Overview of the over-capped project'
+  repeat_lines 11 '  - o' 100
+  printf '%s\n' '- ## Session Log'
+  pad_line '  - 2026-09-01: a' 1100
+  printf '%s\n' '- ## Decisions' '  - _Project-specific decisions._'
+}
