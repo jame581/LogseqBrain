@@ -77,10 +77,20 @@ function rot_cut(   marker, maxm) {
   STOPPED = (AFTER > target + 0 && CUT == RUN && RUN < EN - keepmin)
 }
 
+# The cut is by position (oldest first, as entries are appended). A log written newest-first would lose
+# its newest entries: refuse when the first entry to move is dated after the last one kept.
+function rot_order() {
+  if (CUT >= 1 && EDATE[1] > EDATE[EN]) {
+    printf "brain: ## Session Log of %s looks newest-first (%s at the top, %s at the bottom) — rotation moves the top entries; not rotating\n", rel, EDATE[1], EDATE[EN] > "/dev/stderr"
+    exit 2
+  }
+}
+
 function rot_plan(   e) {
   printf "session-log: %d B, %d entries (trigger %d B)\n", SIZE, EN, trigger
   if (SIZE <= trigger + 0) { print "plan: nothing to rotate (under trigger)"; exit 0 }
   if (EN <= keepmin + 0) { printf "plan: nothing to rotate (only %d dated entries)\n", EN; exit 0 }
+  rot_order()
   for (e = 1; e <= CUT; e++) printf "move: %s\t%d\n", EDATE[e], EBY[e]
   printf "plan: move %d entries, %s → %s/SessionArchive; keep %d (%s)", CUT, hb(MOVED), name, EN - CUT, hb(AFTER)
   if (STOPPED) printf "; stopped at an undated bullet (line %d)", BREAK
@@ -172,6 +182,7 @@ function rot_apply(   i, s, e, m) {
   if (SIZE <= trigger + 0) { print "plan: nothing to rotate (under trigger)"; exit 0 }
   if (EN <= keepmin + 0) { printf "plan: nothing to rotate (only %d dated entries)\n", EN; exit 0 }
   if (CUT < 1) { print "plan: nothing to rotate (no entry can move)"; exit 0 }
+  rot_order()
   # A column-0 "## Session Log" leaves its entries at column 0, siblings of the heading: there is no
   # archive depth that holds them the same way.
   if (cr(L[SL[SK]]) !~ /^- ## /) { printf "brain: rotate needs a bullet heading (- ## Session Log) in %s\n", name > "/dev/stderr"; exit 2 }
